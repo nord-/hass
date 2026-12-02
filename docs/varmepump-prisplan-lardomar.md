@@ -1,6 +1,6 @@
 # Värmepumpens prisplan: lärdomar
 
-Senast uppdaterad 2026-11-26.
+Senast uppdaterad 2026-12-02.
 
 Det här dokumentet samlar det vi har lärt oss om huset, värmepumpen och planeraren sedan prisplanen infördes 2026-11-20. Det är skrivet för att kunna läsas utan att ha följt arbetet.
 
@@ -149,6 +149,7 @@ Planeraren körs när morgondagens priser finns, i praktiken cirka 13:12, och sk
 7. **Tyst omplanering.** Planeraren avbryter om ett fält redan har morgondagens datum. För att planera om måste fältet tömmas först.
 8. **En död givare stoppar planen.** När köksgivarens batteri tog slut 2026-11-21 skrevs ingen plan. Batterinivån hade inte varnat, så larmet går nu även när en temperaturgivare blir otillgänglig.
 9. **En oberoende granskare gav mest.** Den fick fakta, mätningar och tre påståenden att försöka motbevisa, och hittade det viktigaste utanför de påståendena.
+10. **Mildväder lästes som stöd utan kontroll av störningar.** Den 2/12 tolkades de två första milda blocken (30/11 och 1/12) som att ett block kostar ungefär hälften så många grader per timme i mildväder. Båda låg mitt i ett väderomslag och strax efter en kväll med kamin, så de bevisar ingenting åt något håll. Kontrollera alltid utetemperaturens förlopp, kaminen och aktivitet i huset innan rumsdata får tala för eller emot en hypotes.
 
 ## 8. Öppna frågor
 
@@ -166,6 +167,7 @@ Planeraren körs när morgondagens priser finns, i praktiken cirka 13:12, och sk
 
   Timmar utöver fyra flyttar under 0,3 kr vardera men kostar samma 0,15–0,2 °C. Kronorna är osäkra, formen på kurvan höll för fyra olika antaganden. Åtta timmar per dygn motsvarar ett hus som är cirka 1,2–1,6 °C svalare när det har ställt in sig.
 - **Två block mot ett långt.** Den 27/11 är första dagen med ett förmiddagsblock i den nya planen.
+- **Kostar ett block färre grader i mildväder?** Ankarna tillåter 10–12 h per dygn över +2,5 °C och bygger på att svaret är ja. Det är inte testat. Vid kyla (22–24/11, −2 till +1 °C) sjönk rummen 0,11–0,18 °C per blockerad timme. De milda blocken 30/11 och 1/12 är störda av väderomslaget och kaminen (se Fällor i datan). Det första användbara testet är ett långt block i jämnt väder, minst tre dygn efter ett omslag.
 - **Frysskydd för utedelen under block.** Servicemanualen (2014/06) beskriver det inte. Pumpen drar cirka 60 W under block, vilket tyder på att cirkulationen går, och ingenting gick sönder förra vintern. Frågan till IVT eller installatören är inte ställd.
 - **Broms vid solöverskott**, till våren.
 - **EMS-ESP** för att kunna gasa.
@@ -204,6 +206,8 @@ Experiment som skulle ge säkra svar:
 - Sol mitt på dagen stör allt som mäts på förmiddagsblock. Solcellsproduktionen fungerar som mått på solen.
 - Före 2026-11-20 blockerade den gamla automationen på pris, så blockens tidpunkt hänger ihop med priskurva och tid på dygnet.
 - Utetemperaturens variation från dag till dag är större än de effekter som söks.
+- **Ett väderomslag stör mätningen i flera dygn.** Pumpen styr bara på värmekurvan, så under kalla dygn laddas betongplattan med varmare framledning. När det slår om till mildväder släpper plattan ut lagret, och block ser då billiga ut eftersom rummen knappt sjunker. Därefter sjunker huset långsamt mot det läge kurvan ger vid mildväder, vilket ser ut som en nedgång orsakad av block. Mät inte blockdippar inom cirka tre dygn efter att dygnsmedlet ute har ändrats flera grader. Exempel: 29/11–1/12 gick dygnsmedlet från cirka −3 till +5 °C.
+- **Kamin och aktivitet i huset.** Den 28/11 julpyntade familjen hela eftermiddagen och eldade i kaminen, och huset var riktigt varmt på kvällen. Rumstemperaturerna från kvällen den 28/11 till minst den 30/11 är därför för höga. Fråga Rickard om kamin, fest och liknande innan rumsdata från ett kort fönster tolkas.
 
 ### Tester och driftsättning
 
