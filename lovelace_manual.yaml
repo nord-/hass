@@ -229,78 +229,24 @@ views:
         cards:
           - type: heading
             icon: mdi:car
-            heading: Eazy
+            heading: Bilarna
             heading_style: title
             badges:
               - type: entity
                 show_state: true
                 show_icon: true
-                entity: binary_sensor.tesla_is_climate_on
+                entity: sensor.tesla_battery_level
+                tap_action:
+                  action: more-info
               - type: entity
                 show_state: true
                 show_icon: true
-                entity: sensor.tesla_battery_level
+                entity: sensor.template_zoe_battery
+                tap_action:
+                  action: more-info
             tap_action:
               action: navigate
               navigation_path: /lovelace/tesla
-          - type: custom:mushroom-chips-card
-            chips:
-              - type: template
-                icon: mdi:battery-clock
-                entity: sensor.tesla_y_charge_period
-                content: >-
-                  {{ (states('sensor.tesla_y_charge_period') | as_datetime |
-                  as_local).strftime('%H:%M') if
-                  states('sensor.tesla_y_charge_period') not in ['unknown',
-                  'unavailable'] else '--:--' }}
-                tap_action:
-                  action: more-info
-              - type: template
-                entity: sensor.template_rya_charging_required_time
-                content: '{{states("sensor.template_rya_charging_required_time")}}'
-                icon: mdi:clock-fast
-          - type: custom:mushroom-template-card
-            primary: Dörr
-            icon: mdi:car-door
-            features_position: bottom
-            entity: lock.eazy_las
-            secondary: >-
-              {{'låst' if states('binary_sensor.tesla_locked')=='off' else
-              'olåst'}}
-            grid_options:
-              columns: 3
-              rows: 1
-            color: '{{ ''red'' if states(''binary_sensor.tesla_locked'')!=''off''}}'
-            icon_tap_action:
-              action: toggle
-            badge_icon: '{{''mdi:alert'' if states(''binary_sensor.tesla_locked'')!=''off''}}'
-            badge_color: yellow
-          - type: custom:mushroom-template-card
-            icon: mdi:power-plug
-            entity: binary_sensor.tesla_plugged_in
-            badge_icon: >-
-              {{"mdi:check-circle-outline" if
-              (states("binary_sensor.tesla_charge_port_door_open")=="on") else
-              "mdi:cancel"}}
-            badge_color: >-
-              {{"green" if
-              (states("binary_sensor.tesla_charge_port_door_open")=="on") else
-              "grey"}}
-            primary: ''
-            secondary: ''
-            tap_action:
-              action: perform-action
-              perform_action: cover.toggle
-              target:
-                entity_id: cover.eazy_lucka_till_laddkontakt
-            color: >-
-              {{"green" if states("sensor.tesla_state")=="charging" else
-              "grey"}}
-            features_position: bottom
-            grid_options:
-              columns: 3
-              rows: 1
-            vertical: true
           - type: custom:mushroom-template-card
             icon: mdi:sun-snowflake
             features_position: bottom
@@ -317,6 +263,19 @@ views:
             grid_options:
               columns: 3
               rows: 1
+          - type: custom:mushroom-template-card
+            icon: mdi:car-door
+            features_position: bottom
+            entity: lock.eazy_las
+            grid_options:
+              columns: 3
+              rows: 1
+            color: '{{ ''red'' if states(''binary_sensor.tesla_locked'')!=''off''}}'
+            icon_tap_action:
+              action: toggle
+            badge_icon: '{{''mdi:alert'' if states(''binary_sensor.tesla_locked'')!=''off''}}'
+            badge_color: yellow
+            vertical: true
           - type: tile
             entity: update.eazy_uppdatera
             vertical: false
@@ -330,61 +289,6 @@ views:
             visibility:
               - condition: state
                 state: 'on'
-          - type: heading
-            icon: mdi:car-hatchback
-            heading: Delphine
-            heading_style: title
-            badges:
-              - type: entity
-                entity: sensor.template_zoe_battery
-            tap_action:
-              action: navigate
-              navigation_path: /lovelace/tesla
-            grid_options:
-              columns: full
-              rows: auto
-          - type: custom:mushroom-template-card
-            icon: mdi:ev-station
-            entity: input_boolean.car_2_charge
-            secondary: >-
-              {%if states("sensor.template_zoe_req_hours")|float(0) > 0%}
-
-              {{states("sensor.template_zoe_req_hours")|float(0)|replace(".",",")}}
-              h
-
-              {%else%}
-
-              0 h
-
-              {%endif%}
-            tap_action:
-              action: perform-action
-              perform_action: input_boolean.toggle
-              target:
-                entity_id: input_boolean.car_2_charge
-            primary: >-
-              {{ (states('sensor.byd_eazy_charge_period')|as_datetime|
-              as_local).strftime('%H:%M') if
-              states('sensor.byd_eazy_charge_period') not in ['unknown',
-              'unavailable'] else '-' }}
-            grid_options:
-              columns: 6
-              rows: 1
-            hold_action:
-              action: perform-action
-              perform_action: script.car_2_charge_2
-              target: {}
-            badge_color: >-
-              {{"grey" if states("input_boolean.car_2_charge")=="off" else
-              "green"}}
-            badge_icon: mdi:robot
-            color: >-
-              {{ "green" if is_state('input_boolean.car_2_charge', 'on') else
-              "grey" }}
-            features_position: bottom
-          - type: custom:mushroom-entity-card
-            entity: input_number.zoe_soc_upper_limit
-            name: SoC limit
       - type: grid
         cards:
           - type: heading
@@ -418,6 +322,35 @@ views:
               tomorrow: Imorgon
               fullDay: Hela dagen
               noEvents: " "
+          - type: custom:clock-weather-card
+            entity: weather.smhi_home
+            weather_icon_type: fill
+            additional_sensors:
+              temperature: sensor.template_home_temp
+            sections:
+              header:
+                animated_icons: true
+                rows:
+                  - segments:
+                      - type: entity
+                        entity_id: sensor.template_home_temp
+                      - type: weather
+                  - font_size: 3.5rem
+                    alignment: center
+                    segments:
+                      - type: time
+                        time_pattern: HH:mm
+                  - alignment: center
+                    segments:
+                      - type: date
+              forecast_list:
+                count: 5
+              forecast_strip:
+                count: 12
+                attribute: precipitation
+                animated_icons: true
+                hide_sunrise_sunset: true
+            weather_animation: true
     cards: []
     badges:
       - type: custom:mushroom-template-badge
@@ -1872,6 +1805,13 @@ views:
             icon: mdi:fridge
             heading: Köket
             heading_style: subtitle
+            badges:
+              - type: entity
+                show_state: true
+                show_icon: true
+                entity: sensor.xiaomi_lys3_temperatur
+                tap_action:
+                  action: more-info
           - type: gauge
             grid_options:
               columns: 4
@@ -1904,6 +1844,14 @@ views:
             icon: mdi:bike
             heading: Förrådet
             heading_style: subtitle
+            badges:
+              - type: entity
+                show_state: true
+                show_icon: true
+                entity: sensor.199_temperature
+                icon: mdi:thermometer
+                tap_action:
+                  action: more-info
           - type: gauge
             grid_options:
               columns: 4
@@ -1919,6 +1867,19 @@ views:
             icon: mdi:hot-tub
             heading: Spa
             heading_style: subtitle
+            badges:
+              - type: entity
+                show_state: true
+                show_icon: true
+                entity: sensor.template_spabadet_temperature
+                tap_action:
+                  action: more-info
+                icon: mdi:pool-thermometer
+              - type: entity
+                show_state: true
+                show_icon: true
+                entity: sensor.template_home_temp
+                icon: mdi:home-thermometer
           - type: heading
             icon: ''
             heading: Jet
@@ -3403,10 +3364,14 @@ views:
                   - alignment: center
                     segments:
                       - type: date
-              forecast_strip:
-                hide: true
               forecast_list:
                 count: 5
+              forecast_strip:
+                count: 12
+                attribute: precipitation
+                animated_icons: true
+                hide_sunrise_sunset: true
+            weather_animation: true
           - type: statistics-graph
             entities:
               - entity: sensor.template_home_temp
