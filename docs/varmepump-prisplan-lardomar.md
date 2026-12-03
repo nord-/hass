@@ -84,7 +84,7 @@ Undervåningen har ingjuten golvvärme i betongplattan. Ingen givare är helt os
 
 | Rum | Givare | Värmekälla | Stör och egenheter |
 |---|---|---|---|
-| Tvättstugan | `sensor.felix_rum_temperature` (felnamngiven) | Golvvärme | Ett av husets varmaste rum. Tvättmaskin, brödrost och kaffebryggare. Föll 2,7 °C på under en timme den 2/12 runt 21, troligen kall luft utifrån. |
+| Tvättstugan | `sensor.felix_rum_temperature` (felnamngiven) | Golvvärme | Ett av husets varmaste rum. Tvättmaskin, brödrost och kaffebryggare. Den 2/12 föll givaren jämnt 2,7 °C mellan 20:09 och 21:14 när en kall konservburk ställts intill den. Rummet blev inte kallt, men tvättstugans kvantil 10 sjönk till 21,24 °C och komfortvakten sänkte gränsen för 4/12 till 2 h. En enda givare räcker alltså inte för vakten. |
 | Köket | `sensor.xiaomi_lys3_temperatur` | Golvvärme | Bra värdemätare och ingår i komfortvakten. Matlagning lyfter det 0,5 °C eller mer. |
 | Vardagsrummet | `sensor.vardagsrummet_temperature` | Golvvärme | Kaminen står här och kan ta rummet till närmare 30 °C. |
 | Felix rum | `sensor.xiaomi_lys2_temperatur` | Golvvärme, misstänkt dålig cirkulation i rören | Alltid cirka 1,5 °C kallare än tvättstugan, och sjönk mest efter blocken 22–25/11. Ingen referens, eftersom övriga rum då blir för varma. |
