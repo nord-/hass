@@ -1,6 +1,6 @@
 # Värmepumpens prisplan: lärdomar
 
-Senast uppdaterad 2026-12-02.
+Senast uppdaterad 2026-12-03.
 
 Det här dokumentet samlar det vi har lärt oss om huset, värmepumpen och planeraren sedan prisplanen infördes 2026-11-20. Det är skrivet för att kunna läsas utan att ha följt arbetet.
 
@@ -74,15 +74,28 @@ Siffrorna kommer från timstatistiken i Home Assistant (sedan 2025-10-30), femmi
 - Den har inte gått alls 14–25/11, inte heller efter de långa blocken.
 - Rickard har aldrig sett den slå på på grund av ett block, bara när kompressorn inte räcker i kyla. Granskarens misstanke om ett samband vid −9 till −5 °C går inte att skilja från kylan själv och är struken.
 
-### Sol, varmvatten och rum
+### Sol och varmvatten
 
 - **Sol:** den 21 och 22/11 nådde tvättstugan 24 °C mitt på dagen medan pumpen fortfarande drog 0,8–2,1 kW.
 - **Varmvatten:** cirka 0,7 kWh per dygn, 4 % av kompressorns energi. Tre vuxna, och det har aldrig tagit slut.
-- **Tvättstugan** (`sensor.felix_rum_temperature`, entiteten är felnamngiven) är ett av husets varmaste rum.
-- **Köket** (`sensor.xiaomi_lys3_temperatur`) är en bra värdemätare och ingår i komfortvakten.
-- **Felix rum** (`sensor.xiaomi_lys2_temperatur`) ligger cirka 1,5 °C lägre än tvättstugan. Det ska inte vara referens, eftersom övriga rum då blir för varma.
-- **Badrummet** (`sensor.xiaomi_lys4_temperatur`) reagerar inte alls på block.
-- **Störkällor:** matlagning lyfter köket 0,5 °C eller mer, tvättstugan har tvättmaskin, brödrost och kaffebryggare, och braskaminen kan ta vardagsrummet till närmare 30 °C.
+### Rummen och givarna
+
+Undervåningen har ingjuten golvvärme i betongplattan. Ingen givare är helt ostörd.
+
+| Rum | Givare | Värmekälla | Stör och egenheter |
+|---|---|---|---|
+| Tvättstugan | `sensor.felix_rum_temperature` (felnamngiven) | Golvvärme | Ett av husets varmaste rum. Tvättmaskin, brödrost och kaffebryggare. Föll 2,7 °C på under en timme den 2/12 runt 21, troligen kall luft utifrån. |
+| Köket | `sensor.xiaomi_lys3_temperatur` | Golvvärme | Bra värdemätare och ingår i komfortvakten. Matlagning lyfter det 0,5 °C eller mer. |
+| Vardagsrummet | `sensor.vardagsrummet_temperature` | Golvvärme | Kaminen står här och kan ta rummet till närmare 30 °C. |
+| Felix rum | `sensor.xiaomi_lys2_temperatur` | Golvvärme, misstänkt dålig cirkulation i rören | Alltid cirka 1,5 °C kallare än tvättstugan, och sjönk mest efter blocken 22–25/11. Ingen referens, eftersom övriga rum då blir för varma. |
+| Övervåningen | `sensor.xiaomi_lys1_temperatur` | Ingen egen; värme via öppen trappa och skorstenen | Reagerar mest på kaminen. |
+| Sovrummet, övervåningen | `sensor.215_temperature` | Element | Svarar inom en timme när pumpen börjar värma efter ett block. Påverkas troligen av kaminen. |
+| Kontoret | `sensor.kontoret_temperature` | Element | Datorn och den som sitter där lyfter rummet, till exempel +1,4 °C på 45 minuter den 3/12. |
+| Badrummet | `sensor.xiaomi_lys4_temperatur` | Egen elektrisk golvvärme, frikopplad från pumpen | Reagerar inte på block. Ingen referens. |
+
+- **Kaminen** den 3/12 kväll: vardagsrummet +0,8 °C, övervåningen +0,9 °C, köket +0,3 °C, Felix rum ±0. Sovrummet steg +1,4 °C, men pumpen började värma samtidigt efter blocket, så elementen förklarar troligen det mesta.
+- **Elementrummen är snabba, golvvärmerummen tröga.** Sovrummet och kontoret visar när pumpen faktiskt värmer, inom en timme efter att blocket släpper. Golvvärmerummen visar effekten först dygnet efter.
+- **Bästa referenser för komfortvakten** är köket och tvättstugan: golvvärme, ingen kaminpåverkan och ingen känd svaghet. Båda har vardagsstörningar. Ett medelvärde över flera rum behöver hoppa över kaminrummen de kvällar det eldas, eller använda median.
 
 ### Priserna
 
