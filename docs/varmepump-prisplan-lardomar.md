@@ -91,7 +91,7 @@ Undervåningen har ingjuten golvvärme i betongplattan. Ingen givare är helt os
 | Övervåningen | `sensor.xiaomi_lys1_temperatur` | Ingen egen; värme via öppen trappa och skorstenen | Reagerar mest på kaminen. |
 | Sovrummet, övervåningen | `sensor.215_temperature` | Element | Svarar inom en timme när pumpen börjar värma efter ett block. Påverkas troligen av kaminen. |
 | Kontoret | `sensor.kontoret_temperature` | Element | Datorn och den som sitter där lyfter rummet, till exempel +1,4 °C på 45 minuter den 3/12. |
-| Badrummet | `sensor.xiaomi_lys4_temperatur` | Egen elektrisk golvvärme, frikopplad från pumpen | Reagerar inte på block. Ingen referens. |
+| Badrummet | `sensor.xiaomi_lys4_temperatur` | Egen elektrisk golvvärme, frikopplad från pumpen | Reagerar inte på block. Ingen referens. Termostaten syns på `sensor.chargenode_sma_current_l1` som steg på cirka 7,5 A (1,7 kW): på 1–1,5 min, av cirka 8 min, i snitt 0,2–0,25 kW. Natten 2–3/12 gick den 00:55–06:42 (cirka 1,5 kWh) och höll rummet på 23,5–23,7 °C. |
 
 - **Kaminen** den 3/12 kväll: vardagsrummet +0,8 °C, övervåningen +0,9 °C, köket +0,3 °C, Felix rum ±0. Sovrummet steg +1,4 °C, men pumpen började värma samtidigt efter blocket, så elementen förklarar troligen det mesta.
 - **Elementrummen är snabba, golvvärmerummen tröga.** Sovrummet och kontoret visar när pumpen faktiskt värmer, inom en timme efter att blocket släpper. Golvvärmerummen visar effekten först dygnet efter.
