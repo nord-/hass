@@ -202,7 +202,7 @@ Experiment som skulle ge säkra svar:
 | `sensor.template_heatpump_ivt_power` | Pumpens effekt, summan av tre faser |
 | `sensor.shelly_3em_c45bbe55c55e_power_2` | Kompressorns fas |
 | `sensor.shelly_3em_c45bbe55c55e_current_1` | Rör sig bara när elpatronen går |
-| `sensor.framsidan_temperature` | Utetemperatur |
+| `sensor.template_home_temp` | Utetemperatur: det lägsta av två termometrar på var sin sida av huset (`sensor.framsidan_temperature` och `sensor.231_temperature`), så en av dem är alltid i skugga. Använd inte en av dem ensam, eftersom den kan stå i sol: `framsidan` visade 10,6 °C mitt på dagen den 3/12 när luften var cirka 5 °C. |
 | `sensor.felix_rum_temperature` | Tvättstugan |
 | `sensor.xiaomi_lys3_temperatur` | Köket |
 | `sensor.template_elpris_kr` | Pris med avgifter och moms |
