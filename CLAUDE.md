@@ -46,6 +46,7 @@ Running Home Assistant OS with MariaDB on Synology NAS for history storage. Rick
 | `mqtt/teslamate.yaml` | TeslaMate vehicle data integration |
 | `vars.yaml` | Persistent state variables (solar accumulation, car states) |
 | `packages/` | Bundled component configs (engineheater, heating) |
+| `packages/chargenode_telemetry.yaml` | Vehicle telemetry for Eazy and Delphine to the ChargeNode dev API |
 
 **Custom components**:
 - `custom_zha_quirks/` - ZigBee device quirks (Aqara H1 remote, Tuya TS0601 dimmer)
