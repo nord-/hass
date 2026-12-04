@@ -1,0 +1,222 @@
+# Vehicle telemetry for Eazy and Delphine, pushed to the ChargeNode dev API.
+# The request and payload contract is ChargeNode's docs/vehicle-telemetry-api.md.
+# `chargeLimitPercent` is not in that document yet (ChargeNode PR !13937).
+
+rest_command:
+  chargenode_vehicle_telemetry:
+    url: "https://dev-api.chargenode.eu/vehicles/{{ vehicle_id }}/telemetry"
+    method: POST
+    headers:
+      X-Api-Key: !secret chargenode_api_key
+    content_type: application/json
+    payload: "{{ {'snapshots': snapshots} | to_json }}"
+
+script:
+  chargenode_telemetry_send:
+    alias: ChargeNode-telemetri, skicka
+    mode: parallel
+    fields:
+      car:
+        description: Eazy or Delphine
+      vehicle_id:
+        description: ChargeNode vehicle id
+      snapshots:
+        description: List of telemetry snapshots
+      automation:
+        description: Entity id of the calling automation
+    sequence:
+      - action: rest_command.chargenode_vehicle_telemetry
+        data:
+          vehicle_id: "{{ vehicle_id }}"
+          snapshots: "{{ snapshots }}"
+        response_variable: response
+        continue_on_error: true
+      - choose:
+          # Rejected key or vehicle: stop the automation instead of failing on every change.
+          - conditions:
+              - condition: template
+                value_template: "{{ response is defined and response.status in [401, 403, 404] }}"
+            sequence:
+              - action: notify.rickards_devices
+                data:
+                  title: ChargeNode-telemetri stoppad
+                  message: >-
+                    {{ car }}: {{ response.status }}. Automationen är avstängd.
+                    Slå på den och kör den en gång för hand när felet är åtgärdat.
+              - action: system_log.write
+                data:
+                  level: error
+                  logger: chargenode_telemetry
+                  message: >-
+                    {{ car }}: status {{ response.status }}, automation turned off.
+                    Content: {{ response.content }}
+              # Last step: turning the automation off cancels the run that awaits this script.
+              - action: automation.turn_off
+                target:
+                  entity_id: "{{ automation }}"
+        default:
+          - if:
+              - condition: template
+                value_template: "{{ not (response is defined and response.status == 204) }}"
+            then:
+              - action: system_log.write
+                data:
+                  level: error
+                  logger: chargenode_telemetry
+                  message: >-
+                    {{ car }}: {% if response is defined %}status {{ response.status }}, content: {{ response.content }}{% else %}no response{% endif %}.
+                    Snapshots: {{ snapshots | to_json }}
+
+automation:
+  - id: chargenode_telemetry_eazy
+    alias: ChargeNode-telemetri, Eazy
+    description: Skickar bilens telemetri till ChargeNode (dev) när ett värde ändras.
+    mode: queued
+    max: 2
+    max_exceeded: silent
+    triggers:
+      # `to: ~` fires on state changes only, not on attribute-only changes.
+      - trigger: state
+        entity_id:
+          - sensor.tesla_battery_level
+          - sensor.tesla_charge_limit_soc
+          - sensor.tesla_state
+          - binary_sensor.tesla_plugged_in
+          - sensor.tesla_charger_power
+          - sensor.tesla_time_to_full_charge
+          - sensor.tesla_est_battery_range
+        to: ~
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none and trigger.to_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable', '']
+             and trigger.to_state.state not in ['unknown', 'unavailable', ''] }}
+    actions:
+      - variables:
+          snapshots: >-
+            {% set bad = -1000000000 %}
+            {% set rows = [
+              ('stateOfChargePercent', 'sensor.tesla_battery_level', 100, 1),
+              ('chargeLimitPercent', 'sensor.tesla_charge_limit_soc', 100, 1),
+              ('chargingPowerKw', 'sensor.tesla_charger_power', 4000, 1),
+              ('timeToCompleteChargeMinutes', 'sensor.tesla_time_to_full_charge', 10080, 60),
+              ('estimatedRangeKm', 'sensor.tesla_est_battery_range', 2000, 1),
+              ('odometerKm', 'sensor.tesla_odometer', 10000000, 1)] %}
+            {% set ns = namespace(pairs=[], times=[]) %}
+            {% for field, eid, hi, mult in rows %}
+              {% set value = states(eid) | float(bad) * mult %}
+              {% if 0 <= value <= hi %}
+                {% set ns.pairs = ns.pairs + [(field, (value | round(0) | int) if mult == 60 else value)] %}
+                {% set ns.times = ns.times + [states[eid].last_updated] %}
+              {% endif %}
+            {% endfor %}
+            {% set car_state = states('sensor.tesla_state') %}
+            {% if car_state not in ['unknown', 'unavailable', ''] %}
+              {% set ns.pairs = ns.pairs + [('isCharging', car_state == 'charging')] %}
+              {% set ns.times = ns.times + [states['sensor.tesla_state'].last_updated] %}
+            {% endif %}
+            {% set plugged = states('binary_sensor.tesla_plugged_in') %}
+            {% if plugged in ['on', 'off'] %}
+              {% set ns.pairs = ns.pairs + [('isPluggedIn', plugged == 'on')] %}
+              {% set ns.times = ns.times + [states['binary_sensor.tesla_plugged_in'].last_updated] %}
+            {% endif %}
+            {% if car_state != 'charging' and states['device_tracker.tesla_location'] is not none %}
+              {% set lat = state_attr('device_tracker.tesla_location', 'latitude') | float(bad) %}
+              {% set lon = state_attr('device_tracker.tesla_location', 'longitude') | float(bad) %}
+              {% if -90 <= lat <= 90 and -180 <= lon <= 180 and not (lat == 0 and lon == 0) %}
+                {% set ns.pairs = ns.pairs + [('position', {'latitude': lat, 'longitude': lon})] %}
+                {% set ns.times = ns.times + [states['device_tracker.tesla_location'].last_updated] %}
+              {% endif %}
+            {% endif %}
+            {% if ns.pairs %}
+              {{ [dict(ns.pairs + [('measuredAt', (ns.times | max).strftime('%Y-%m-%dT%H:%M:%SZ'))])] }}
+            {% else %}
+              {{ [] }}
+            {% endif %}
+      - if:
+          - condition: template
+            value_template: "{{ snapshots | length > 0 }}"
+        then:
+          - action: script.chargenode_telemetry_send
+            data:
+              car: Eazy
+              vehicle_id: 697
+              snapshots: "{{ snapshots }}"
+              automation: "{{ this.entity_id }}"
+          # Throttle: at most one call a minute; no call, no wait.
+          - delay:
+              seconds: 60
+
+  - id: chargenode_telemetry_delphine
+    alias: ChargeNode-telemetri, Delphine
+    description: Skickar bilens telemetri till ChargeNode (dev) när ett värde ändras.
+    mode: queued
+    max: 2
+    max_exceeded: silent
+    triggers:
+      - trigger: state
+        entity_id:
+          - sensor.byd_dolphin_soc
+          - input_number.zoe_soc_upper_limit
+          - sensor.chargenode_port2_state
+          - sensor.template_zoe_charging_power
+        to: ~
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none and trigger.to_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable', '']
+             and trigger.to_state.state not in ['unknown', 'unavailable', ''] }}
+    actions:
+      - variables:
+          # One part per reading moment (SoC, limit, wallbox). A part is sent only when it is
+          # newer than the previous run; a run by hand or the first run sends every part.
+          # The cutoff comes from `this` as captured at trigger time, never from a live state_attr.
+          snapshots: >-
+            {% set bad = -1000000000 %}
+            {% set fmt = '%Y-%m-%dT%H:%M:%SZ' %}
+            {% set last = (this.attributes.last_triggered | default(none)) if this is not none else none %}
+            {% set cutoff = (last | as_datetime) if last is not none and trigger.platform is not none else none %}
+            {% set ns = namespace(parts=[]) %}
+            {% set soc = states('sensor.byd_dolphin_soc') | float(bad) %}
+            {% if 0 <= soc <= 100 %}
+              {% set t = states['sensor.byd_dolphin_soc'].last_changed %}
+              {% if cutoff is none or t > cutoff %}
+                {% set ns.parts = ns.parts + [{'measuredAt': t.strftime(fmt), 'stateOfChargePercent': soc}] %}
+              {% endif %}
+            {% endif %}
+            {% set limit = states('input_number.zoe_soc_upper_limit') | float(bad) %}
+            {% if 0 <= limit <= 100 %}
+              {% set t = states['input_number.zoe_soc_upper_limit'].last_changed %}
+              {% if cutoff is none or t > cutoff %}
+                {% set ns.parts = ns.parts + [{'measuredAt': t.strftime(fmt), 'chargeLimitPercent': limit}] %}
+              {% endif %}
+            {% endif %}
+            {% set port = states('sensor.chargenode_port2_state') %}
+            {% if port not in ['unknown', 'unavailable', ''] %}
+              {% set power_state = states['sensor.template_zoe_charging_power'] %}
+              {% set times = [states['sensor.chargenode_port2_state'].last_changed]
+                 + ([power_state.last_changed] if power_state is not none else []) %}
+              {% set t = times | max %}
+              {% if cutoff is none or t > cutoff %}
+                {% set power = states('sensor.template_zoe_charging_power') | float(bad) %}
+                {% set pairs = [('measuredAt', t.strftime(fmt)), ('isCharging', port == '3')]
+                   + ([('isPluggedIn', true)] if port == '3' else [])
+                   + ([('chargingPowerKw', power)] if 0 <= power <= 4000 else []) %}
+                {% set ns.parts = ns.parts + [dict(pairs)] %}
+              {% endif %}
+            {% endif %}
+            {{ ns.parts }}
+      - if:
+          - condition: template
+            value_template: "{{ snapshots | length > 0 }}"
+        then:
+          - action: script.chargenode_telemetry_send
+            data:
+              car: Delphine
+              vehicle_id: 642
+              snapshots: "{{ snapshots }}"
+              automation: "{{ this.entity_id }}"
+          - delay:
+              seconds: 60
