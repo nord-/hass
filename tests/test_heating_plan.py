@@ -273,11 +273,64 @@ def test_prices_for_wrong_day():
 
 def test_forecast_window():
     # 58 hourly entries from today 14:00 local (13:00 UTC): 10 before tomorrow,
-    # 24 inside tomorrow, 24 after.
+    # 24 inside tomorrow, 24 inside the next day.
     temps = [-20.0] * 10 + [-2.5] * 24 + [-20.0] * 24
     forecast = make_forecast(temps, start_utc="2026-11-20T13:00:00+00:00")
     assert len(forecast) == 58
-    assert info_of(run(make_states(), forecast))["t"] == "-2.5"
+    info = info_of(run(make_states(), forecast))
+    assert (info["t"], info["n"], info["b"]) == ("-2.5", "-20.0", "4.00")
+
+
+def test_next_day_colder_sets_the_limit():
+    info = info_of(run(make_states(), make_forecast([0.0] * 24 + [-4.9] * 24)))
+    assert (info["t"], info["n"], info["b"]) == ("0.0", "-4.9", "6.00")
+
+
+def test_next_day_warmer_keeps_the_limit():
+    info = info_of(run(make_states(), make_forecast([-4.9] * 24 + [0.0] * 24)))
+    assert (info["t"], info["n"], info["b"]) == ("-4.9", "0.0", "6.00")
+
+
+def test_next_day_twenty_hours_is_enough():
+    info = info_of(run(make_states(), make_forecast([0.0] * 24 + [-4.9] * 20)))
+    assert (info["n"], info["b"]) == ("-4.9", "6.00")
+
+
+def test_next_day_short_is_ignored_silently():
+    result = run(make_states(), make_forecast([0.0] * 24 + [-10.0] * 17))
+    info = info_of(result)
+    assert (info["n"], info["b"]) == ("na", "9.00")
+    assert result.errors == []
+
+
+def test_next_day_window_ends_at_its_midnight():
+    info = info_of(run(make_states(), make_forecast([0.0] * 24 + [-1.0] * 24 + [-20.0] * 10)))
+    assert (info["n"], info["b"]) == ("-1.0", "8.50")
+
+
+def test_next_day_negative_zero():
+    info = info_of(run(make_states(), make_forecast([5.0] * 24 + [-0.04] * 24)))
+    assert (info["n"], info["b"]) == ("0.0", "8.75")
+
+
+def test_next_day_window_on_dst_day():
+    # Planned day Saturday 2027-03-27 (24 h), next day Sunday 2027-03-28 (23 h).
+    prices = contiguous_quarters(dt.datetime(2027, 3, 27, tzinfo=LOCAL), 96)
+    forecast = make_forecast([0.0] * 24 + [-4.9] * 23 + [-20.0] * 5, "2027-03-26T23:00:00+00:00")
+    result = run(make_states(prices=prices), forecast, now=dt.datetime(2027, 3, 26, 13, 30, tzinfo=LOCAL))
+    info = info_of(result)
+    assert (info["n"], info["b"]) == ("-4.9", "6.00")
+
+
+def test_next_day_window_on_autumn_dst_day():
+    # Planned day Saturday 2027-10-30 (24 h), next day Sunday 2027-10-31 (25 h).
+    # The six cold hours are the last six of the 25, so a fixed 24 h window
+    # would see only five of them and give a warmer n.
+    prices = contiguous_quarters(dt.datetime(2027, 10, 30, tzinfo=LOCAL), 96)
+    forecast = make_forecast([0.0] * 24 + [0.0] * 19 + [-4.9] * 6 + [-20.0] * 5, "2027-10-29T22:00:00+00:00")
+    result = run(make_states(prices=prices), forecast, now=dt.datetime(2027, 10, 29, 13, 30, tzinfo=LOCAL))
+    info = info_of(result)
+    assert (info["n"], info["b"]) == ("-4.9", "6.00")
 
 
 def test_utc_price_datetimes():
