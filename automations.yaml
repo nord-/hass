@@ -30,14 +30,13 @@
 - id: '1515530983851'
   alias: Belysning tänd, Allmän
   description: ''
-  trigger:
-  - platform: numeric_state
-    entity_id: sun.sun
+  triggers:
+  - entity_id: sun.sun
     value_template: '{{ state.attributes.elevation }}'
     below: 5
     alias: When Sun below 5°
-  - platform: state
-    entity_id:
+    trigger: numeric_state
+  - entity_id:
     - group.my_people
     from: not_home
     to: home
@@ -46,20 +45,21 @@
       minutes: 0
       seconds: 0
     alias: When Familjen comes home
-  - platform: numeric_state
-    entity_id: sensor.lumi_lumi_sen_ill_agl01_illuminance
+    trigger: state
+  - entity_id: sensor.lumi_lumi_sen_ill_agl01_illuminance
     for:
       hours: 0
       minutes: 2
       seconds: 0
     below: 300
     alias: When Murky for 2 mins
-  condition:
+    trigger: numeric_state
+  conditions:
   - condition: or
     conditions:
     - condition: numeric_state
       entity_id: sensor.lumi_lumi_sen_ill_agl01_illuminance
-      below: 300
+      below: 280
     - condition: numeric_state
       entity_id: sun.sun
       below: 5
@@ -69,9 +69,9 @@
     entity_id: group.my_people
     state: home
     enabled: true
-  action:
-  - service: script.turn_on_general_lights
-    data: {}
+  actions:
+  - data: {}
+    action: script.turn_on_general_lights
 - id: 9f920a28dc6b4985b53ecb6e13c42a06
   alias: Belysning tänd, Morgon
   description: ''
