@@ -133,8 +133,11 @@ def read_quarters(first_ts, last_ts):
     return quarters
 
 
-def coldest_mean(first_ts, last_ts):
-    """Mean of the 6 lowest forecast temperatures inside tomorrow, or None."""
+def coldest_mean(first_ts, last_ts, log_short):
+    """Mean of the 6 lowest forecast temperatures inside [first_ts, last_ts), or None.
+
+    Too few entries in the window are logged as an error only when log_short is true.
+    """
     forecast = data.get("forecast")
     if not is_list(forecast):
         logger.error("heating_plan: no forecast")
@@ -151,7 +154,8 @@ def coldest_mean(first_ts, last_ts):
         if ts >= first_ts - 1 and ts < last_ts - 1:
             temps.append(temp)
     if len(temps) < MIN_FORECAST_ENTRIES:
-        logger.error("heating_plan: only %s forecast entries inside tomorrow" % len(temps))
+        if log_short:
+            logger.error("heating_plan: only %s forecast entries inside the planned day" % len(temps))
         return None
     coldest = sorted(temps)[:COLDEST_HOURS]
     return sum(coldest) / float(len(coldest))
@@ -332,9 +336,13 @@ def main():
         return
 
     # Step 3: outdoor temperature.
-    outdoor = coldest_mean(first_ts, last_ts)
+    outdoor = coldest_mean(first_ts, last_ts, True)
     if outdoor is None:
         return
+    # The day after tomorrow: a block's dip lands mostly on the next day. The
+    # forecast often ends inside it, so a short window is not an error.
+    next_ts = dt_util.as_timestamp(dt_util.start_of_local_day(tomorrow + datetime.timedelta(days=2)))
+    nxt = coldest_mean(last_ts, next_ts, False)
 
     # Step 4: indoor temperatures.
     laundry = read_number(LAUNDRY_ENTITY)
@@ -344,7 +352,7 @@ def main():
         return
 
     # Step 5: daily block limit and correction.
-    base = daily_block_hours(outdoor)
+    base = daily_block_hours(outdoor if nxt is None else min(outdoor, nxt))
     full = read_helper("input_number.heating_laundry_full_p10", LAUNDRY_FULL_DEFAULT, True)
     floor = read_helper("input_number.heating_kitchen_floor_p10", KITCHEN_FLOOR_DEFAULT, True)
     laundry_c = min(1.0, max(0.0, 1.0 - (full - laundry)))
@@ -360,11 +368,16 @@ def main():
     blocks = []
     if b >= MIN_BLOCK_QUARTERS:
         blocks = optimise(quarters, b, pause, excess, carried_gap(today.isoformat(), pause))
-    # Avoid formatting a tiny negative mean as t=-0.0.
+    # Avoid formatting a tiny negative mean as t=-0.0 or n=-0.0.
     if abs(outdoor) < 0.05:
         outdoor = 0.0
-    info = "t=%.1f;l=%.2f;k=%.2f;c=%.2f;b=%.2f;p=%.2f;e=%.2f" % (
-        outdoor, laundry, kitchen, correction, b / 4.0, pause / 4.0, excess)
+    next_text = "na"
+    if nxt is not None:
+        if abs(nxt) < 0.05:
+            nxt = 0.0
+        next_text = "%.1f" % nxt
+    info = "t=%.1f;n=%s;l=%.2f;k=%.2f;c=%.2f;b=%.2f;p=%.2f;e=%.2f" % (
+        outdoor, next_text, laundry, kitchen, correction, b / 4.0, pause / 4.0, excess)
     write_plan(tomorrow_iso, format_blocks(blocks), info)
 
 

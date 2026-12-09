@@ -1,6 +1,6 @@
 # Heat pump price plan: helpers, indoor temperature percentiles and the block sensor.
 # The plan itself is written by a python_script into the two input_text slots.
-# Plan string: "YYYY-MM-DD HH:MM-HH:MM,HH:MM-HH:MM|t=..;l=..;k=..;c=..;m=..;b=.."
+# Plan string: "YYYY-MM-DD HH:MM-HH:MM,HH:MM-HH:MM|t=..;n=..;l=..;k=..;c=..;b=..;p=..;e=.."
 #
 # No helper has an `initial`, so values changed from the dashboard survive restarts.
 # A helper without restored state starts at its `min`; the ranges make that safe

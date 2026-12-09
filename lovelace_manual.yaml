@@ -2072,7 +2072,7 @@ views:
                   {%- set c = field(segs, 'c') -%}
               **{{ label }}:** {{ ns.blocks | join(', ') if ns.blocks else 'Inga block' }}
 
-              Kallaste 6 h: {{ num(field(segs, 't'), '°') }} · Tvättstuga p10 {{ num(field(segs, 'l'), '°') }} · Kök p10 {{ num(field(segs, 'k'), '°') }} · Justering {{ '–' if c == 'na' else ((c | float(0)) * 100) | round(0) | int(0) }} % · Max blockering {{ num(field(segs, 'b'), ' h') }} · Minsta paus {{ num(field(segs, 'p'), ' h') }} · Minsta prisskillnad {{ num(field(segs, 'e'), ' kr') }}
+              Kallaste 6 h: {{ num(field(segs, 't'), '°') }} · dygnet efter {{ num(field(segs, 'n'), '°') }} · Tvättstuga p10 {{ num(field(segs, 'l'), '°') }} · Kök p10 {{ num(field(segs, 'k'), '°') }} · Justering {{ '–' if c == 'na' else ((c | float(0)) * 100) | round(0) | int(0) }} % · Max blockering {{ num(field(segs, 'b'), ' h') }} · Minsta paus {{ num(field(segs, 'p'), ' h') }} · Minsta prisskillnad {{ num(field(segs, 'e'), ' kr') }}
 
               {% endif -%}
               {%- endfor -%}
