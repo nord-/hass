@@ -1,6 +1,6 @@
 # Värmepumpens prisplan: lärdomar
 
-Senast uppdaterad 2026-12-03.
+Senast uppdaterad 2026-12-09.
 
 Det här dokumentet samlar det vi har lärt oss om huset, värmepumpen och planeraren sedan prisplanen infördes 2026-11-20. Det är skrivet för att kunna läsas utan att ha följt arbetet.
 
@@ -89,7 +89,7 @@ Undervåningen har ingjuten golvvärme i betongplattan. Ingen givare är helt os
 | Vardagsrummet | `sensor.vardagsrummet_temperature` | Golvvärme | Kaminen står här och kan ta rummet till närmare 30 °C. |
 | Felix rum | `sensor.xiaomi_lys2_temperatur` | Golvvärme, misstänkt dålig cirkulation i rören | Alltid cirka 1,5 °C kallare än tvättstugan, och sjönk mest efter blocken 22–25/11. Ingen referens, eftersom övriga rum då blir för varma. |
 | Övervåningen | `sensor.xiaomi_lys1_temperatur` | Ingen egen; värme via öppen trappa och skorstenen | Reagerar mest på kaminen. |
-| Sovrummet, övervåningen | `sensor.215_temperature` | Element | Svarar inom en timme när pumpen börjar värma efter ett block. Påverkas troligen av kaminen. |
+| Sovrummet, övervåningen | `sensor.215_temperature` | Element | Svarar inom en timme när pumpen börjar värma efter ett block. Påverkas troligen av kaminen. Den 9/12 föll det från 22,75 °C kl. 05 till 20,4 °C kl. 18 under ett 8 h-block (08–16) vid cirka −6 till 0 °C ute, och tre timmar efter blocket hade det knappt vänt. Det kändes kallt i huset. |
 | Kontoret | `sensor.kontoret_temperature` | Element | Datorn och den som sitter där lyfter rummet, till exempel +1,4 °C på 45 minuter den 3/12. |
 | Badrummet | `sensor.xiaomi_lys4_temperatur` | Egen elektrisk golvvärme, frikopplad från pumpen | Reagerar inte på block. Ingen referens. Termostaten syns på `sensor.chargenode_sma_current_l1` som steg på cirka 7,5 A (1,7 kW): på 1–1,5 min, av cirka 8 min, i snitt 0,2–0,25 kW. Natten 2–3/12 gick den 00:55–06:42 (cirka 1,5 kWh) och höll rummet på 23,5–23,7 °C. |
 
@@ -124,16 +124,17 @@ Kvartar efter midnatt, där priserna är okända, räknas med dygnets snitt. Gra
 | 2026-11-21 | En gräns per dygn (ankarna), ett block får använda allt, paus som hjälpare på 2 h | De gamla reglerna tvingade in en timmes paus mitt i pristoppen, och en så kort paus ger nästan ingen värme. |
 | 2026-11-26 | Minsta prisskillnad som hjälpare, 0,20 kr/kWh (var fast 0,10) | Ett block ska flytta tillräckligt mycket pris för att vara värt graderna. |
 | 2026-11-26 | Minsta block 2 h (var 1 h) | 24-timmarsfönstret ger annars ensamma entimmesblock. |
+| 2026-12-09 | Gränsen räknas på det kallaste av det planerade dygnet och dygnet efter (dygnet efter bara när prognosen har minst 18 timmar av det) | Ett blocks svacka kommer mest dygnet efter. Den 7/12 gav ett milt dygn 9,25 h block inför kylan 8/12 (issue #5). |
 
 ## 5. Nuvarande inställning
 
-Läget 2026-11-26. Hjälparna ändras i kortet "Värmeplan, inställningar".
+Läget 2026-12-09. Hjälparna ändras i kortet "Värmeplan, inställningar".
 
 | Inställning | Värde |
 |---|---|
 | Värdering | Blockets pris minus snittet för de kommande 24 timmarna minus minsta prisskillnad |
 | Minsta prisskillnad (`input_number.heating_min_excess`) | 0,20 kr/kWh spot |
-| Max blockering per dygn (`input_number.heating_block_cold`, `_chilly`, `_mild`, `_warm`) | 4 / 8 / 10 / 12 h vid −7,5 / −2,5 / +2,5 / +7,5 °C, interpolerat på snittet av prognosens sex kallaste timmar |
+| Max blockering per dygn (`input_number.heating_block_cold`, `_chilly`, `_mild`, `_warm`) | 4 / 8 / 10 / 12 h vid −7,5 / −2,5 / +2,5 / +7,5 °C, interpolerat på snittet av prognosens sex kallaste timmar för det kallaste av det planerade dygnet och dygnet efter |
 | Minsta paus mellan block (`input_number.heating_min_pause`) | 2 h, gäller även över midnatt |
 | Minsta block | 2 h (konstant i koden) |
 | Komfortvakt, tvättstugan | Kvantil 10 över ett dygn: full gräns vid 22,0 °C, minus 10 % per 0,1 °C under |
@@ -150,6 +151,8 @@ Planeraren körs när morgondagens priser finns, i praktiken cirka 13:12, och sk
 - **Ingen regel som tvingar fram två block eller gynnar förmiddagar.** Planeraren delar upp när priserna säger det.
 - **Den energi som inte köps tillbaka räknas inte som vinst i värderingen.** Det är ett temperaturbeslut och hör hemma i dygnsgränsen.
 - **Inga notiser** i funktionen.
+- **Ingen snabb givare i komfortvakten** (2026-12-09). Planen räknas en gång per dygn kl. 13:12. Ett elementrum som sovrummet visar om ett block pågår just nu, inte hur laddad plattan är, och läses av i sin svacka när kl. 13:12 ligger mitt i ett block. Bara prognosen ligger före vädret, så fördröjningen löses med prognosen (issue #5). Sovrummet kan användas i analysen, till exempel för att sätta ankarna för kalla dagar.
+- **Ingen nödbroms som avbryter ett block när ett rum blir kallt** (2026-12-09). Rickard: "Risken med en nödbroms är ju då att den nästan alltid kommer slå till när det är som dyrast, och det är precis det vi vill undvika." Ett block som behöver bromsas var för långt från början, och det ska planen förhindra.
 
 ## 7. Misstag och vad de lärde oss
 
@@ -160,14 +163,15 @@ Planeraren körs när morgondagens priser finns, i praktiken cirka 13:12, och sk
 5. **Korta block drunknar i brus.** Ett tretimmarsblock missar 2–4 kWh, och lika mycket svänger förbrukningen ändå. Den gamla automationen blockerade nästan varje dag, så det finns få rena jämförelsedagar.
 6. **En inställning utan verkan.** Hjälparen för minsta prisskillnad ändrade ingenting vid veckans prisnivå, eftersom dygnsgränsen var det som begränsade. Räkna om verkliga dagar innan en ny ratt införs.
 7. **Tyst omplanering.** Planeraren avbryter om ett fält redan har morgondagens datum. För att planera om måste fältet tömmas först.
-8. **En död givare stoppar planen.** När köksgivarens batteri tog slut 2026-11-21 skrevs ingen plan. Batterinivån hade inte varnat, så larmet går nu även när en temperaturgivare blir otillgänglig.
+8. **En död givare stoppar planen.** När köksgivarens batteri tog slut 2026-11-21 skrevs ingen plan. Batterinivån hade inte varnat, så larmet går nu även när en temperaturgivare blir otillgänglig. Samma sak hände framsidans utegivare 2026-12-07: den slutade svara medan den visade 52–59 %. Efter batteribyte och omparning visar Home Assistant det gamla värdet tills givaren själv rapporterar nästa gång, i det fallet knappt två timmar senare.
 9. **En oberoende granskare gav mest.** Den fick fakta, mätningar och tre påståenden att försöka motbevisa, och hittade det viktigaste utanför de påståendena.
 10. **Mildväder lästes som stöd utan kontroll av störningar.** Den 2/12 tolkades de två första milda blocken (30/11 och 1/12) som att ett block kostar ungefär hälften så många grader per timme i mildväder. Båda låg mitt i ett väderomslag och strax efter en kväll med kamin, så de bevisar ingenting åt något håll. Kontrollera alltid utetemperaturens förlopp, kaminen och aktivitet i huset innan rumsdata får tala för eller emot en hypotes.
+11. **Spiken för issue #5 svarade på fel fråga.** Den 7/12 testades om ett väderomslag ändrar vad en blockerad timme kostar. Det Rickard ville veta var hur rumstemperaturen rör sig kring ett omslag, och hur blocken ska ändras för att möta det. Stäm av frågan med Rickard innan en analys byggs, inte bara metoden.
 
 ## 8. Öppna frågor
 
 - **Dygnsgränsen nollställs vid midnatt.** Planerna har blockerat 11,25 h inom samma 24 timmar med gränser på 6,5 och 8 h. Huset summerar över dygn, inte kalenderdagar.
-- **Komfortvakten reagerar ett till två dygn för sent,** eftersom svackan kommer dygnet efter och kvantilen läses kl. 13. En enkel modell antyder att gränsen kan svänga mellan 3 och 7 h per dygn när kvantilen ligger mellan 21 och 22 °C. Det är inte observerat.
+- **Komfortvakten reagerar ett till två dygn för sent,** eftersom svackan kommer dygnet efter och kvantilen läses kl. 13. En enkel modell antyder att gränsen kan svänga mellan 3 och 7 h per dygn när kvantilen ligger mellan 21 och 22 °C. Observerat 7–10/12 vid ett omslag till kallare (issue #5): efter ett milt dygn (upp till +6,7 °C) föll det till −5,5 °C på kvällen 8/12 och −6,6 °C natten mot 9/12. Planerna gav block 7/12 09:15–18:30, 8/12 13:15–21:15 och 9/12 08:00–16:00, och vakten gav full gräns (`c=1.00`) båda gångerna, eftersom plattan fortfarande bar de milda dygnen. Planen för 10/12 skrevs mitt i blocket den 9/12, när tvättstugan låg på 22,45 och köket på 21,70. Rummen föll först efteråt, till 21,82 och 21,51 kl. 19. Bara priset höll 10/12 fritt: bästa blocket låg 0,19 kr/kWh över snittet för dygnet efter, mot gränsen 0,20. Planeraren ligger alltså ungefär två dygn efter vid ett omslag. Gränsen för omslagsdygnet och dygnet efter behöver styras av prognosens förändring. Delvis åtgärdat 2026-12-09: gränsen följer nu det kallaste av det planerade dygnet och dygnet efter. Effekten begränsas av prognosen: med SMHI:s prognos hade 7/12 fått cirka 8 h i stället för 9,25 h, eftersom prognosen missade det mesta av kylan 8/12.
 - **Hur många timmar per dygn är värda graderna?** Granskarens modell på förra vinterns priser (snitt spot 0,91 kr), där bara prisflytten räknas:
 
   | Tak för dygnsgränsen | Blockerat per dygn | Prisflytt, kr per dygn |
@@ -181,6 +185,7 @@ Planeraren körs när morgondagens priser finns, i praktiken cirka 13:12, och sk
   Timmar utöver fyra flyttar under 0,3 kr vardera men kostar samma 0,15–0,2 °C. Kronorna är osäkra, formen på kurvan höll för fyra olika antaganden. Åtta timmar per dygn motsvarar ett hus som är cirka 1,2–1,6 °C svalare när det har ställt in sig.
 - **Två block mot ett långt.** Den 27/11 är första dagen med ett förmiddagsblock i den nya planen.
 - **Kostar ett block färre grader i mildväder?** Ankarna tillåter 10–12 h per dygn över +2,5 °C och bygger på att svaret är ja. Det är inte testat. Vid kyla (22–24/11, −2 till +1 °C) sjönk rummen 0,11–0,18 °C per blockerad timme. De milda blocken 30/11 och 1/12 är störda av väderomslaget och kaminen (se Fällor i datan). Det första användbara testet är ett långt block i jämnt väder, minst tre dygn efter ett omslag.
+- **Gör väderomslag ett block billigare eller dyrare? Testat 2026-12-07, inget mätbart (issue #5).** Granskarens dygnsmodell med omslaget bakåt (dygnet mot de tre före) och framåt (nästa dygn mot detta) som extra termer, på timstatistik 2025-12 till 2026-12. Modellen återskapar granskningen (−0,11 till −0,15 °C dagen efter per blockerad timme), men omslagstermerna för dagen efter ligger nära noll med intervall som innehåller noll: ett varmt omslag på 5 °C gör blocket cirka 0,01 °C billigare per timme, under 10 % av kostnaden. Underlaget med varma omslag är tunt (4–5 dagar med block på minst 4 h före ett omslag på +3 °C), så en måttlig effekt är inte utesluten. Planeraren ändras inte. Verktyget ligger i `tools/heat_pump_spike/` och ska köras om efter nästa tydliga varma omslag. Fälla: Nordpools statistik saknar priser för kl. 14–23 från 2025-10-30 till 2026-01-11, så de dygnen går inte att klassa med granskarens prisregel.
 - **Frysskydd för utedelen under block.** Servicemanualen (2014/06) beskriver det inte. Pumpen drar cirka 60 W under block, vilket tyder på att cirkulationen går, och ingenting gick sönder förra vintern. Frågan till IVT eller installatören är inte ställd.
 - **Broms vid solöverskott**, till våren.
 - **EMS-ESP** för att kunna gasa.
