@@ -1578,40 +1578,6 @@
       message: clear_notification
     action: notify.rickards_devices
   mode: single
-- id: '1733771470983'
-  alias: Lights, turn on Felix taket
-  description: ''
-  triggers:
-  - device_id: c57d74d8bb09e519a5af01225ec160f1
-    domain: zha
-    type: remote_button_short_press
-    subtype: turn_on
-    trigger: device
-  conditions: []
-  actions:
-  - action: light.turn_on
-    metadata: {}
-    data: {}
-    target:
-      entity_id: light.felix_rum_taket_light
-  mode: single
-- id: '1733771531484'
-  alias: Lights, Felix taket turn off
-  description: ''
-  triggers:
-  - device_id: c57d74d8bb09e519a5af01225ec160f1
-    domain: zha
-    type: remote_button_short_press
-    subtype: turn_off
-    trigger: device
-  conditions: []
-  actions:
-  - action: light.turn_off
-    metadata: {}
-    data: {}
-    target:
-      entity_id: light.felix_rum_taket_light
-  mode: single
 - id: '1733772571218'
   alias: Lights, Felix taket
   description: ''
