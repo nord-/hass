@@ -95,13 +95,9 @@
     - condition: trigger
       id:
       - weekday
-    - condition: time
-      weekday:
-      - mon
-      - tue
-      - wed
-      - thu
-      - fri
+    - condition: state
+      entity_id: binary_sensor.workday_sensor
+      state: 'on'
     then:
     - service: script.turn_on_morning_lights
       data:
@@ -111,10 +107,9 @@
     - condition: trigger
       id:
       - weekend
-    - condition: time
-      weekday:
-      - sat
-      - sun
+    - condition: state
+      entity_id: binary_sensor.workday_sensor
+      state: 'off'
     then:
     - service: script.turn_on_morning_lights
       data: {}
@@ -203,20 +198,21 @@
         before: sunrise
       - condition: or
         conditions:
-        - condition: time
-          after: 05:30:00
-          weekday:
-          - mon
-          - tue
-          - wed
-          - thu
-          - fri
-        - condition: time
-          after: 08:00:00
-          weekday:
-          - sat
-          - sun
-        alias: 05:30 on weekdays or 08:00 on weekends
+        - condition: and
+          conditions:
+          - condition: time
+            after: 05:30:00
+          - condition: state
+            entity_id: binary_sensor.workday_sensor
+            state: 'on'
+        - condition: and
+          conditions:
+          - condition: time
+            after: 08:00:00
+          - condition: state
+            entity_id: binary_sensor.workday_sensor
+            state: 'off'
+        alias: 05:30 on workdays or 08:00 on days off
       alias: Before sunrise and at 05:30 or 08:00
   action:
   - service: script.turn_on_outdoor
@@ -239,13 +235,9 @@
   - platform: time
     at: 05:30
   condition:
-  - condition: time
-    weekday:
-    - mon
-    - tue
-    - wed
-    - thu
-    - fri
+  - condition: state
+    entity_id: binary_sensor.workday_sensor
+    state: 'on'
   - condition: sun
     before: sunrise
   action:
@@ -899,6 +891,10 @@
     - fri
     - mon
     alias: On Mon, Thu, Fri
+  - condition: state
+    entity_id: binary_sensor.workday_sensor
+    state: 'on'
+    alias: Not on a public holiday
   - condition: template
     value_template: '{{ state_attr("sun.sun", "elevation") < 5 }}'
     alias: Before Sunrise
