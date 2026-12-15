@@ -591,13 +591,9 @@ def load_day(name):
              "value": e["value"]} for e in raw]
 
 
-def test_two_peaks_get_a_block_each():
-    """2026-11-27: a morning peak (4.37 kr at 08-09), an evening peak and a cheap night.
-
-    Valued against the 12 h after each block the plan was 12:15-18:30: the
-    morning peak looked expensive to repay, because the cheap night lay
-    outside its window, and the heat pump ran through the day's dearest hour.
-    """
+def test_extra_blocks_must_pay_the_excess():
+    """2026-11-27, limit 6.25 h: from the one-block plan 08:00-14:15, two blocks
+    gain 0.19 and fall short; three blocks gain 0.29 against it and pass."""
     states = make_states(prices=load_day("prices_2026-11-27.json"), laundry="22.62", kitchen="22.18",
                          helpers={"input_number.heating_min_excess": "0.2"})
     forecast = make_forecast([-4.5] * 24, "2026-11-26T23:00:00+00:00")
@@ -605,7 +601,7 @@ def test_two_peaks_get_a_block_each():
     tomorrow, blocks, info = planned(run(states, forecast, now))[1]
     assert tomorrow == "2026-11-27"
     assert (info["b"], info["p"]) == ("6.25", "2.00")
-    assert blocks == ["07:45-11:45", "16:00-18:15"]
+    assert blocks == ["08:00-10:15", "12:15-14:15", "16:15-18:15"]
 
 
 def test_evening_plateau_is_blocked():
@@ -628,3 +624,55 @@ def test_evening_plateau_is_blocked():
     assert tomorrow == "2026-11-22"
     assert (info["b"], info["p"]) == ("8.25", "2.00")
     assert blocks == ["14:30-22:45"]
+
+
+def test_both_peaks_when_the_limit_has_room():
+    """2026-12-16: a morning and an evening peak, limit 9.5 h.
+
+    Valued against the 24 h after it, the morning block saw the evening peak as
+    time to buy the heat back and missed the excess by 0.01 (plan 15:30-19:30).
+    """
+    states = make_states(prices=load_day("prices_2026-12-16.json"), laundry="23.71", kitchen="22.96",
+                         helpers={"input_number.heating_min_excess": "0.2"})
+    forecast = make_forecast([1.7] * 48, "2026-12-15T23:00:00+00:00")
+    now = dt.datetime(2026, 12, 15, 13, 30, tzinfo=LOCAL)
+    result = run(states, forecast, now)
+    tomorrow, blocks, info = planned(result)[1]
+    assert tomorrow == "2026-12-16"
+    assert (info["b"], info["p"]) == ("9.50", "2.00")
+    assert blocks == ["08:15-10:45", "15:30-19:45"]
+    # The morning block passes against a reference that skips the evening block.
+    assert result.warnings == []
+
+
+def test_extra_block_that_misses_the_excess_is_not_taken():
+    """2026-12-16 with a 5 h limit: the morning block would only gain 0.19 per
+    new quarter over the evening block alone, so the plan stays at one block."""
+    anchors = {"input_number.heating_block_" + name: "5" for name in ("cold", "chilly", "mild", "warm")}
+    anchors["input_number.heating_min_excess"] = "0.2"
+    states = make_states(prices=load_day("prices_2026-12-16.json"), laundry="23.71", kitchen="22.96",
+                         helpers=anchors)
+    forecast = make_forecast([1.7] * 48, "2026-12-15T23:00:00+00:00")
+    now = dt.datetime(2026, 12, 15, 13, 30, tzinfo=LOCAL)
+    tomorrow, blocks, info = planned(run(states, forecast, now))[1]
+    assert tomorrow == "2026-12-16"
+    assert info["b"] == "5.00"
+    assert blocks == ["15:30-19:30"]
+
+
+def test_split_without_new_quarters():
+    # Two peaks 2 h apart and room for one 10 h block over both: the split
+    # blocks no new quarter and is taken because the plan's value rises.
+    prices = day_prices(1.0, [(6, 10, 3.0), (12, 16, 3.0)])
+    helpers = {"input_number.heating_min_excess": "0.2"}
+    assert blocks_of(run(make_states(prices=prices, helpers=helpers), day(2.5))) == ["06:00-10:00", "12:00-16:00"]
+
+
+def test_block_below_the_excess_is_logged():
+    # The evening block (1.53) pays through the bonus it gives the 8 h block
+    # before it, but clears only 0.18 on its own.
+    prices = day_prices(1.0, [(6, 14, 2.0), (20, 22, 1.53)])
+    states = make_states(prices=prices, helpers={"input_number.heating_min_excess": "0.2"})
+    result = run(states, day(2.5))
+    assert blocks_of(result) == ["06:00-14:00", "20:00-22:00"]
+    assert result.warnings == ["heating_plan: block 20:00-22:00 clears 0.18 over its reference, below 0.20"]

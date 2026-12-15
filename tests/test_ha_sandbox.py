@@ -81,6 +81,12 @@ def test_logger_error_captured(tmp_path):
     assert result.errors == ["boom"]
 
 
+def test_logger_warning_captured(tmp_path):
+    result = run(tmp_path, 'logger.warning("careful")\nlogger.info("ignored")\n')
+    assert result.warnings == ["careful"]
+    assert result.errors == []
+
+
 def test_exception_captured(tmp_path):
     result = run(tmp_path, 'float("x")\n')
     assert isinstance(result.exception, ValueError)

@@ -33,6 +33,7 @@ QUARTER_EPSILON = 1e-9
 SUM_EPSILON = 1e-9
 MIN_BLOCK_QUARTERS = 8
 RECOVERY_WINDOW_QUARTERS = 96
+UNREACHABLE = -1e18  # DP value of a state no plan reaches; anything at or below half of it is unreachable
 
 
 def read_number(entity_id):
@@ -252,41 +253,119 @@ def block_values(prices, m, excess):
 def optimise(prices, b, pause, excess, first_free):
     """Blocks as [[start, end], ...] quarter indices (end exclusive).
 
-    Interval DP: g[i][u] is the best total block value from quarter i to the
-    end of the day when quarter i is free and u quarters of the daily limit b
-    are spent. A block may use the whole limit; blocks are `pause` apart.
+    Interval DP over the block count: g[c][i][u] is the best total worth of
+    exactly c more blocks from quarter i to the end of the day when quarter i
+    is free and u quarters of the daily limit b are spent. A block may use the
+    whole limit; blocks are `pause` apart.
+
+    A block's reference is the 24 h mean after it without the quarters of the
+    blocks that follow (those are not time to buy the heat back), so an earlier
+    block of u quarters gains u * sum(price - day mean) / 96 from a later block.
+    The block count is chosen step by step: a plan with one more block is taken
+    only when the quarters it adds pay `excess` on average (see the spec).
     """
     n = QUARTERS_PER_DAY
     values = block_values(prices, b, excess)
+    day_mean = sum(prices) / float(n)
+    dev = [0.0]
+    for price in prices:
+        dev.append(dev[-1] + price - day_mean)
+    count_max = b // MIN_BLOCK_QUARTERS
 
-    g = [None] * (n + 1)
-    g[n] = [0.0] * (b + 1)
-    for i in range(n - 1, -1, -1):
-        row = list(g[i + 1])
-        row_values = values[i]
-        for length in range(MIN_BLOCK_QUARTERS, min(b, n - i) + 1):
-            block_sum = row_values[length]
-            if block_sum <= SUM_EPSILON:
-                continue
-            after = g[min(i + length + pause, n)]
-            for u in range(b - length + 1):
-                value = block_sum + after[u + length]
-                if value > row[u]:
-                    row[u] = value
-        g[i] = row
+    def worth(i, length, u):
+        return values[i][length] + u * (dev[i + length] - dev[i]) / float(RECOVERY_WINDOW_QUARTERS)
 
+    g = [[[0.0] * (b + 1) for i in range(n + 1)]]
+    for c in range(1, count_max + 1):
+        before = g[c - 1]
+        layer = [None] * (n + 1)
+        layer[n] = [UNREACHABLE] * (b + 1)
+        for i in range(n - 1, -1, -1):
+            row = list(layer[i + 1])
+            for length in range(MIN_BLOCK_QUARTERS, min(b, n - i) + 1):
+                after = before[min(i + length + pause, n)]
+                for u in range(b - length + 1):
+                    if after[u + length] <= UNREACHABLE / 2:
+                        continue
+                    value = worth(i, length, u) + after[u + length]
+                    if value > row[u]:
+                        row[u] = value
+            layer[i] = row
+        g.append(layer)
+
+    chosen = []
+    chosen_value = 0.0
+    for c in range(1, count_max + 1):
+        total = g[c][first_free][0]
+        if total <= UNREACHABLE / 2:
+            continue
+        candidate = plan_blocks(g, worth, c, b, pause, first_free)
+        known = set()
+        for block in chosen:
+            for q in range(block[0], block[1]):
+                known.add(q)
+        added = 0
+        cand_quarters = 0
+        for block in candidate:
+            cand_quarters = cand_quarters + block[1] - block[0]
+            for q in range(block[0], block[1]):
+                if q not in known:
+                    added = added + 1
+        chosen_quarters = len(known)
+        gain = (total + excess * cand_quarters) - (chosen_value + excess * chosen_quarters)
+        if added > 0:
+            take = gain > SUM_EPSILON and gain / added >= excess - SUM_EPSILON
+        else:
+            take = total > chosen_value + SUM_EPSILON
+        if take:
+            chosen = candidate
+            chosen_value = total
+    return chosen
+
+
+def blocks_below_excess(prices, blocks, excess):
+    """[[block, margin], ...] for the blocks that miss `excess` on their own.
+
+    The margin is the block's mean price minus its reference: the 24 h mean
+    after it (past midnight at the day mean) without the quarters of the blocks
+    that follow.
+    """
+    n = QUARTERS_PER_DAY
+    prefix = [0.0]
+    for price in prices:
+        prefix.append(prefix[-1] + price)
+    day_mean = prefix[n] / float(n)
+    below = []
+    for index in range(len(blocks)):
+        start = blocks[index][0]
+        end = blocks[index][1]
+        window_end = min(end + RECOVERY_WINDOW_QUARTERS, n)
+        unknown = RECOVERY_WINDOW_QUARTERS - (window_end - end)
+        window_sum = prefix[window_end] - prefix[end] + unknown * day_mean
+        for later in blocks[index + 1:]:
+            window_sum = window_sum - (prefix[later[1]] - prefix[later[0]]) + (later[1] - later[0]) * day_mean
+        reference = window_sum / float(RECOVERY_WINDOW_QUARTERS)
+        margin = (prefix[end] - prefix[start]) / float(end - start) - reference
+        if margin < excess - SUM_EPSILON:
+            below.append([blocks[index], margin])
+    return below
+
+
+def plan_blocks(g, worth, count, b, pause, first_free):
+    """The `count` blocks behind g[count][first_free][0]: earliest start, then shortest."""
+    n = QUARTERS_PER_DAY
     blocks = []
     i = first_free
     u = 0
-    while i < n:
-        target = g[i][u]
+    left = count
+    while left > 0 and i < n:
+        target = g[left][i][u]
         chosen = 0
         for length in range(MIN_BLOCK_QUARTERS, min(b - u, n - i) + 1):
-            block_sum = values[i][length]
-            if block_sum <= SUM_EPSILON:
+            rest = g[left - 1][min(i + length + pause, n)][u + length]
+            if rest <= UNREACHABLE / 2:
                 continue
-            value = block_sum + g[min(i + length + pause, n)][u + length]
-            if abs(value - target) <= SUM_EPSILON:
+            if abs(worth(i, length, u) + rest - target) <= SUM_EPSILON:
                 chosen = length
                 break
         if chosen == 0:
@@ -295,6 +374,7 @@ def optimise(prices, b, pause, excess, first_free):
             blocks.append([i, i + chosen])
             u = u + chosen
             i = min(i + chosen + pause, n)
+            left = left - 1
     return blocks
 
 
@@ -379,6 +459,9 @@ def main():
     info = "t=%.1f;n=%s;l=%.2f;k=%.2f;c=%.2f;b=%.2f;p=%.2f;e=%.2f" % (
         outdoor, next_text, laundry, kitchen, correction, b / 4.0, pause / 4.0, excess)
     write_plan(tomorrow_iso, format_blocks(blocks), info)
+    for block, margin in blocks_below_excess(quarters, blocks, excess):
+        logger.warning("heating_plan: block %s clears %.2f over its reference, below %.2f" % (
+            format_blocks([block]), margin, excess))
 
 
 main()
