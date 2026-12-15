@@ -406,13 +406,16 @@
     at: input_datetime.zoe_hour
   condition: []
   action:
-  - action: retry.actions
+  - action: retry.action
     data:
-      sequence:
-      - action: rest_command.cn_add_yxx_to_queue
-        metadata: {}
-        data: {}
+      action: rest_command.cn_add_yxx_to_queue
+    response_variable: start_response
     alias: Try Add Zoe to queue
+  - action: script.chargenode_log_response
+    data:
+      name: Delphine, Start Charge (manual time)
+      response: '{{ start_response }}'
+    alias: Log the ChargeNode response
   - action: notify.rickards_devices
     data:
       title: "\U0001F698Delphine börjar ladda (manuell tid)"
@@ -483,12 +486,15 @@
     enabled: false
     action: script.ladda_bilen_uppstart
   - alias: Try to add to queue
-    metadata: {}
+    action: retry.action
     data:
-      sequence:
-      - action: rest_command.cn_add_car1_energy
-        data: {}
-    action: retry.actions
+      action: rest_command.cn_add_car1_energy
+    response_variable: start_response
+  - alias: Log the ChargeNode response
+    action: script.chargenode_log_response
+    data:
+      name: Eazy, Start Charge (on time)
+      response: '{{ start_response }}'
   - action: automation.turn_off
     target:
       entity_id: automation.ladda_azarel_pa_klocka
