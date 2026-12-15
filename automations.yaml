@@ -3,29 +3,24 @@
   description: ''
   trigger:
   - platform: time
+    at: '09:00'
+    id: workday
+  - platform: time
     at: '10:00'
+    id: weekend
   - platform: numeric_state
     entity_id: sun.sun
     value_template: '{{ state.attributes.elevation }}'
     below: '5'
+    id: sun
   condition:
   - condition: template
     value_template: '{{ state_attr("sun.sun", "elevation") < 5 }}'
+  - condition: template
+    value_template: '{{ trigger.id == "sun" or (trigger.id == "workday") == is_state("binary_sensor.workday_sensor", "on") }}'
+    alias: 09:00 on workdays, 10:00 on days off
   action:
   - service: script.turn_on_felix_rum
-    data: {}
-- id: '180109203600'
-  alias: Belysning släck, Felix rum
-  description: ''
-  trigger:
-  - platform: time
-    at: '23:00'
-  - platform: numeric_state
-    entity_id: sun.sun
-    value_template: '{{ state.attributes.elevation }}'
-    above: '5'
-  action:
-  - service: script.turn_off_felix_rum
     data: {}
 - id: '1515530983851'
   alias: Belysning tänd, Allmän
@@ -182,6 +177,8 @@
     enabled: false
   action:
   - service: script.turn_off_general_lights
+    data: {}
+  - service: script.turn_off_felix_rum
     data: {}
   mode: single
 - id: '180109222801'
