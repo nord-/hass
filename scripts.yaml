@@ -231,12 +231,15 @@ charge_the_tesla:
   alias: Tesla, Charge
   sequence:
   - alias: Try to add to queue
-    metadata: {}
+    action: retry.action
     data:
-      sequence:
-      - action: rest_command.cn_add_rya_to_queue
-        data: {}
-    action: retry.actions
+      action: rest_command.cn_add_rya_to_queue
+    response_variable: start_response
+  - alias: Log the ChargeNode response
+    action: script.chargenode_log_response
+    data:
+      name: Eazy, Start Charge
+      response: '{{ start_response }}'
   - alias: Notify Charge starting
     data:
       title: "\U0001F698Eazy börjar ladda"
@@ -302,7 +305,14 @@ ladda_tesla_stoppa:
       value_template: '{{ state_attr(''sensor.charge_rya_sessionid'', ''id'') is not
         none }}'
     then:
-    - action: rest_command.cn_remove_rya_from_queue
+    - alias: Stop the ChargeNode session
+      action: rest_command.cn_remove_rya_from_queue
+      response_variable: stop_response
+    - alias: Log the ChargeNode response
+      action: script.chargenode_log_response
+      data:
+        name: Eazy, Stop Charge
+        response: '{{ stop_response }}'
   - data:
       message: "⚡SoC:    {{states(\"sensor.tesla_battery_level\")}}%\\n\n\U0001F4B6Priset:
         {{states(\"sensor.template_nordpool_current_price_vat\")}} kr\\n\n{{now().strftime('%m-%d
@@ -621,6 +631,28 @@ movie_time:
   alias: Movie Time
   description: ''
   icon: mdi:projector-screen
+chargenode_log_response:
+  alias: Log a ChargeNode response
+  description: Writes the HTTP status and the start of the body of a ChargeNode REST call to the logbook
+  icon: mdi:text-box-check-outline
+  mode: parallel
+  fields:
+    name:
+      description: Logbook entry name, e.g. "Delphine, Stop Charge"
+      required: true
+      selector:
+        text:
+    response:
+      description: The response_variable of the rest_command call
+      required: true
+      selector:
+        object:
+  sequence:
+  - alias: Write to the logbook
+    action: logbook.log
+    data:
+      name: '{{ name }}'
+      message: "ChargeNode: HTTP {{ response.status | default('n/a') }} {{ response.content | default('') | string | truncate(200) }}"
 byd_stop_charge:
   sequence:
   - alias: Refresh the active session
@@ -633,7 +665,14 @@ byd_stop_charge:
       value_template: '{{ state_attr(''sensor.charge_yxx_sessionid'', ''id'') is not
         none }}'
     then:
-    - action: rest_command.cn_remove_yxx_from_queue
+    - alias: Stop the ChargeNode session
+      action: rest_command.cn_remove_yxx_from_queue
+      response_variable: stop_response
+    - alias: Log the ChargeNode response
+      action: script.chargenode_log_response
+      data:
+        name: Delphine, Stop Charge
+        response: '{{ stop_response }}'
   - data:
       message: "⚡SoC:    {{states(\"sensor.template_zoe_battery\")}}%\\n\n\U0001F4B6Priset:
         {{states(\"sensor.template_nordpool_current_price_vat\")}} kr\\n\n{{now().strftime('%m-%d
@@ -665,12 +704,17 @@ tesla_charge_forty:
     target:
       entity_id: script.ladda_bilen_uppstart
   - alias: Start charging to 40%
-    action: retry.actions
+    action: retry.action
     data:
-      sequence:
-      - action: rest_command.cn_charge_tesla_to_soc
-        data:
-          target_soc: 40
+      action: rest_command.cn_charge_tesla_to_soc
+      inner_data:
+        target_soc: 40
+    response_variable: start_response
+  - alias: Log the ChargeNode response
+    action: script.chargenode_log_response
+    data:
+      name: Eazy, Charge to 40%
+      response: '{{ start_response }}'
   - alias: Notify Charge starting
     action: notify.rickards_devices
     data:
@@ -724,12 +768,15 @@ car_2_charge_2:
       entity_id: script.ladda_bilen_uppstart
     alias: Turn off household consumers
   - alias: Try Add BYD to queue
+    action: retry.action
     data:
-      sequence:
-      - action: rest_command.cn_add_yxx_to_queue
-        metadata: {}
-        data: {}
-    action: retry.actions
+      action: rest_command.cn_add_yxx_to_queue
+    response_variable: start_response
+  - alias: Log the ChargeNode response
+    action: script.chargenode_log_response
+    data:
+      name: Delphine, Start Charge
+      response: '{{ start_response }}'
   - data:
       title: "\U0001F698Delphine börjar ladda"
       data:
