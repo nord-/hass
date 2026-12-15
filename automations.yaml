@@ -2175,20 +2175,61 @@
   mode: restart
 - id: '1768584573377'
   alias: Lights, Felix rum toggle
-  description: ''
+  description: Aqara H1-fjärren i event-läge. Kort tryck tänder/släcker, långt
+    tryck vänster ljusare, långt tryck höger mörkare.
   triggers:
   - trigger: event
     event_type: zha_event
     event_data:
       device_ieee: 54:ef:44:10:01:22:a1:4c
-      command: toggle
-      cluster_id: 6
-      endpoint_id: 1
+      command: 1_single
+    id: toggle
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_ieee: 54:ef:44:10:01:22:a1:4c
+      command: 2_single
+    id: toggle
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_ieee: 54:ef:44:10:01:22:a1:4c
+      command: 1_hold
+    id: brighter
+  - trigger: event
+    event_type: zha_event
+    event_data:
+      device_ieee: 54:ef:44:10:01:22:a1:4c
+      command: 2_hold
+    id: dimmer
   conditions: []
   actions:
-  - action: light.toggle
-    target:
-      entity_id: light.felix_rum_taket_light
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: toggle
+      sequence:
+      - action: light.toggle
+        target:
+          entity_id: light.felix_rum_taket_light
+    - conditions:
+      - condition: trigger
+        id: brighter
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.felix_rum_taket_light
+        data:
+          brightness_step_pct: 20
+    - conditions:
+      - condition: trigger
+        id: dimmer
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: light.felix_rum_taket_light
+        data:
+          brightness_step_pct: -20
   mode: single
 - id: '1769553241596'
   alias: 'ALARM: bydpi offline'
