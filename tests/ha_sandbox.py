@@ -306,18 +306,22 @@ class FakeDtUtil:
 
 
 class StubLogger:
-    """Script logger: records ``error`` messages, ignores other levels."""
+    """Script logger: records ``error`` and ``warning`` messages, ignores other levels."""
 
-    def __init__(self, errors: list[str]) -> None:
+    def __init__(self, errors: list[str], warnings: list[str]) -> None:
         self._errors = errors
+        self._warnings = warnings
 
     def error(self, msg: str, *args: Any, **kwargs: Any) -> None:
         self._errors.append(msg % args if args else msg)
 
+    def warning(self, msg: str, *args: Any, **kwargs: Any) -> None:
+        self._warnings.append(msg % args if args else msg)
+
     def _ignore(self, *args: Any, **kwargs: Any) -> None:
         """Ignore a log call."""
 
-    debug = info = warning = critical = exception = _ignore
+    debug = info = critical = exception = _ignore
 
 
 @dataclass
@@ -326,6 +330,7 @@ class SandboxResult:
 
     service_calls: list[tuple[str, str, dict, bool]] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
     exception: BaseException | None = None
     compile_errors: list[str] = field(default_factory=list)
     output: dict = field(default_factory=dict)
@@ -399,7 +404,7 @@ def run_script(
         "_inplacevar_": guarded_inplacevar,
         "hass": hass,
         "data": data or {},
-        "logger": StubLogger(result.errors),
+        "logger": StubLogger(result.errors, result.warnings),
         "output": {},
     }
 
