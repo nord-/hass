@@ -13,7 +13,8 @@ felix_rum:
   entities:
     - light.felix_fonster
     - switch.felix_ljusslinga
-    
+    - light.office_window  # tillfälligt här över julen 2026, flytta tillbaka till kontoret + morgon_uppe efteråt
+
 gastrummet:
   name: Spelrummet
   entities:
@@ -53,7 +54,7 @@ morgon_uppe:
   name: Morgonbelysning, uppe
   entities:
     - switch.tz3000_2_byran_uppe_switch
-    - light.office_window
+#    - light.office_window  # tillfälligt i Felix rum över julen 2026
     - light.kontoret_fonstret
 
 sovrummet:
@@ -72,7 +73,7 @@ sovrummet:
 kontoret:
   name: Kontoret
   entities:
-    - light.office_window
+#    - light.office_window  # tillfälligt i Felix rum över julen 2026
     - switch.tz2
     - light.kontoret_fonstret
 #    - switch.rusta25a
