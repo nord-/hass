@@ -2040,16 +2040,24 @@
   mode: single
 - id: '1762898096608'
   alias: Renew Let's Encrypt cert
-  description: ''
+  description: Förnyar certet. Larmar och försöker igen nästa natt om det inte förnyades.
   triggers:
   - trigger: time
     at: input_datetime.let_s_encrypt_renewal_date
     alias: Trigger on renewal date
   actions:
+  - target:
+      entity_id: input_datetime.let_s_encrypt_renewal_date
+    data:
+      datetime: '{{ (now() + timedelta(days=1)).replace(hour=3, minute=0, second=0).strftime(''%Y-%m-%d
+        %H:%M:%S'') }}'
+    action: input_datetime.set_datetime
+    alias: Retry tomorrow night unless this run succeeds
   - alias: Renew Let's Encrypt certificate
     action: hassio.addon_start
     data:
       addon: core_letsencrypt
+    continue_on_error: true
   - delay:
       hours: 0
       minutes: 20
@@ -2059,13 +2067,55 @@
     action: hassio.addon_restart
     data:
       addon: core_nginx_proxy
-  - target:
-      entity_id: input_datetime.let_s_encrypt_renewal_date
+    continue_on_error: true
+  - delay:
+      hours: 0
+      minutes: 1
+      seconds: 0
+      milliseconds: 0
+  - action: homeassistant.update_entity
     data:
-      datetime: '{{ (now() + timedelta(days=62)).replace(hour=3, minute=0, second=0).strftime(''%Y-%m-%d
-        %H:%M:%S'') }}'
-    action: input_datetime.set_datetime
-    alias: Set next renewal date
+      entity_id:
+      - sensor.ha_certificate_expiry
+    alias: Read the certificate NGINX serves now
+    continue_on_error: true
+  - delay:
+      hours: 0
+      minutes: 0
+      seconds: 30
+      milliseconds: 0
+  - variables:
+      days_left: '{{ ((as_timestamp(states(''sensor.ha_certificate_expiry''), 0) - as_timestamp(now()))
+        / 86400) | round(1) }}'
+  - if:
+      - condition: template
+        value_template: '{{ days_left > 30 }}'
+        alias: Certificate was renewed
+    then:
+    - target:
+        entity_id: input_datetime.let_s_encrypt_renewal_date
+      data:
+        datetime: '{{ (now() + timedelta(days=62)).replace(hour=3, minute=0, second=0).strftime(''%Y-%m-%d
+          %H:%M:%S'') }}'
+      action: input_datetime.set_datetime
+      alias: Set next renewal date
+    - data:
+        message: clear_notification
+        data:
+          tag: cert_renewal
+      action: notify.rickards_devices
+      alias: Clear notification
+    else:
+    - data:
+        title: ⚠️ HA-certet förnyades inte
+        message: '{% if states(''sensor.ha_certificate_expiry'') in [''unknown'', ''unavailable''] %}Certets
+          utgångsdatum går inte att läsa.{% else %}Certet går ut {{ as_timestamp(states(''sensor.ha_certificate_expiry''))
+          | timestamp_custom(''%Y-%m-%d'') }} ({{ days_left | round(0) | int }} dagar kvar).{% endif %} Nytt
+          försök i morgon natt. Se loggen i Let''s Encrypt-tillägget.'
+        data:
+          tag: cert_renewal
+      action: notify.rickards_devices
+      alias: Notify that the renewal failed
   mode: single
 - id: '1764192892508'
   alias: Ping TeslaMate

@@ -1,0 +1,17 @@
+# Expiry date of the certificate NGINX actually serves for hassio.nord.cc.
+# Read from the live TLS endpoint rather than from /ssl, so a renewed file that NGINX has
+# not loaded yet still counts as the old certificate. An expired certificate is readable too,
+# since the chain is not validated here.
+# Used by the automation "Renew Let's Encrypt cert".
+
+command_line:
+  - sensor:
+      name: HA certificate expiry
+      unique_id: ha_certificate_expiry
+      icon: mdi:certificate
+      device_class: timestamp
+      scan_interval: 43200
+      command_timeout: 20
+      command: >-
+        python3 -c 'import ssl; from cryptography import x509;
+        print(x509.load_pem_x509_certificate(ssl.get_server_certificate(("hassio.nord.cc", 443), timeout=10).encode()).not_valid_after_utc.isoformat())'
