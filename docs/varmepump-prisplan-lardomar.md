@@ -1,6 +1,6 @@
 # Värmepumpens prisplan: lärdomar
 
-Senast uppdaterad 2026-12-15.
+Senast uppdaterad 2026-12-20.
 
 Det här dokumentet samlar det vi har lärt oss om huset, värmepumpen och planeraren sedan prisplanen infördes 2026-11-20. Det är skrivet för att kunna läsas utan att ha följt arbetet.
 
@@ -103,7 +103,40 @@ Den första köldperioden med regeln om dygnet efter (se avsnitt 4). Uppmätt ä
 - **Regeln om dygnet efter verkade direkt.** För 11/12 sänkte `n=-7.1` gränsen från 3 h till 2 h (båda efter komfortvaktens halvering). Komfortvakten gav samtidigt `c=0.50`, eftersom rummen fortfarande bar svackan från 9/12. Alla planer 11–15/12 hade ett tal i `n`, så prognosen räckte fram varje dag.
 - **Blocken hamnade på kvällstoppen.** Den 14/12 låg blocket 15:15–19:15, när spot låg på 3,6–4,0 kr.
 - **Prognosen var 3–5 °C för varm** på de kallaste timmarna 11–13/12, mer än de cirka 1,4 °C som uppmättes tidigare. Den 14/12 stämde den. Felet kostade lite, eftersom gränsen planar ut vid 4 h under −7,5 °C: med uppmätt temperatur hade 12/12 och 13/12 fått 4,0 h i stället för 4,5 h.
-- **Omslaget till mildare 15/12:** `t=-0.7` och `n=3.9`, alltså varmare dygnet efter. Gränsen räknas då på `t` och blir 8,5 h, och priset begränsar blocket till 06:15–10:00. Hur rummen klarar omslaget återstår att se.
+- **Omslaget till mildare 15/12:** `t=-0.7` och `n=3.9`, alltså varmare dygnet efter. Gränsen räknas då på `t` och blir 8,5 h, och priset begränsar blocket till 06:15–10:00. Se nästa avsnitt för hur det gick.
+
+### Omslaget och mildveckan 15–20/12
+
+Den första veckan med stegregeln från 2026-12-15 (issue #9). Planen för 16/12 räknades om 15/12 kl. 18:04 efter driftsättningen. Utetemperaturen låg på 2–8 °C. Blockpriset är spot jämfört med dygnets snitt.
+
+| Dygn | Block | Timmar | `b` | Blockpris / dygnssnitt |
+|---|---|---|---|---|
+| 15/12 (gamla värderingen) | 06:15–10:00 | 3,75 | 8,50 | 1,79 / 1,49 |
+| 16/12 | 08:15–10:45, 15:30–19:45 | 6,75 | 10,00 | 1,55 / 1,34 |
+| 17/12 | 08:15–10:15, 13:45–21:15 | 9,50 | 9,50 | 2,23 / 1,84 |
+| 18/12 | 07:15–11:00, 15:00–17:30 | 6,25 | 10,00 | 1,56 / 1,37 |
+| 19/12 | 15:30–23:30 | 8,00 | 10,00 | 1,33 / 1,01 |
+| 20/12 | 15:15–19:45 | 4,50 | 9,75 | – |
+| 21/12 | 10:15–19:15 | 9,00 | 9,75 | – |
+
+| Dygn | Ute, medel | Tvättstugan, min / medel | Köket, min / medel | Sovrummet, min |
+|---|---|---|---|---|
+| 15/12 | 2,3 | 23,7 / 24,0 | 22,9 / 23,2 | 21,9 |
+| 16/12 | 7,1 | 23,6 / 24,1 | 23,5 / 23,7 | 22,1 |
+| 17/12 | 4,2 | 22,9 / 23,3 | 22,6 / 23,0 | 21,2 |
+| 18/12 | 4,0 | 22,9 / 23,1 | 22,4 / 22,6 | 21,8 |
+| 19/12 | 5,4 | 23,0 / 23,5 | 22,6 / 23,0 | 21,5 |
+| 20/12 (till kl. 13) | 3,8 | 22,7 / 22,8 | 22,1 / 22,3 | 21,7 |
+
+- **Blocken tog de dyraste kvartarna.** Varje dag låg blockets snittpris inom 0,02 kr från de lika många dyraste kvartarna under dygnet. Blocken följde planen exakt (`switch.varmepumpen_a`).
+- **Stegregeln valde två block bara när det betalade sig.** Tvåblocksplanerna 16/12 och 18/12 landade på +0,20 mot dygnets snitt, precis på minsta prisskillnad. Bara 17/12 begränsades av gränsen. De övriga dagarna var det priset som satte gränsen.
+- **Omslaget gick bra.** Rummen steg 16/12, eftersom plattan släppte ut lagret från köldperioden, precis som fällan om väderomslag beskriver (avsnitt 9).
+- **Därefter sjönk huset ungefär 1,3 °C på fyra dygn**, i både tvättstugan och köket. Den lägsta nivån kom natten mot 20/12, dygnet efter 8 h-blocket 19/12. Det stämmer med att svackan kommer dygnet efter. Hur mycket av nedgången som beror på blocken och hur mycket som är plattan som sjunker mot mildvädrets nivå går inte att skilja åt. Komfortvakten gav `c=1.00` hela veckan (tvättstugans kvantil 10 var 22,72 den 20/12).
+- **Sovrummet dök till 21,2 °C** kl. 21 den 17/12, i slutet av 7,5 h-blocket.
+- **Elpatronen gick inte alls.**
+- **Okända nattpriser kostade 19/12.** Blocket gick till 23:30, och kl. 21–23 kostade cirka 1,22–1,31 kr. Natten efter (20/12 kl. 00–06) blev dyrare, 1,35–1,43 kr, men räknades vid planeringen som dygnets snitt, 1,01. De sista timmarna flyttade alltså troligen värme till ett högre pris. Det är den kända svagheten med priser efter midnatt (se Priserna), inget fel i koden.
+- **24-timmarsfönstret överskred dygnsgränsen.** Från 17/12 13:45 blockerades 11,25 h inom 24 timmar, och från 19/12 15:30 blev det 12,25 h (se Öppna frågor).
+
 ### Rummen och givarna
 
 Undervåningen har ingjuten golvvärme i betongplattan. Ingen givare är helt ostörd.
@@ -212,8 +245,8 @@ Planen skrivs som `2026-12-14 15:15-19:15|t=-9.0;n=-0.7;l=23.60;k=22.46;c=1.00;b
 
 ## 8. Öppna frågor
 
-- **Dygnsgränsen nollställs vid midnatt.** Planerna har blockerat 11,25 h inom samma 24 timmar med gränser på 6,5 och 8 h. Huset summerar över dygn, inte kalenderdagar.
-- **Komfortvakten reagerar ett till två dygn för sent,** eftersom svackan kommer dygnet efter och kvantilen läses kl. 13. En enkel modell antyder att gränsen kan svänga mellan 3 och 7 h per dygn när kvantilen ligger mellan 21 och 22 °C. Observerat 7–10/12 vid ett omslag till kallare (issue #5): efter ett milt dygn (upp till +6,7 °C) föll det till −5,5 °C på kvällen 8/12 och −6,6 °C natten mot 9/12. Planerna gav block 7/12 09:15–18:30, 8/12 13:15–21:15 och 9/12 08:00–16:00, och vakten gav full gräns (`c=1.00`) båda gångerna, eftersom plattan fortfarande bar de milda dygnen. Planen för 10/12 skrevs mitt i blocket den 9/12, när tvättstugan låg på 22,45 och köket på 21,70. Rummen föll först efteråt, till 21,82 och 21,51 kl. 19. Bara priset höll 10/12 fritt: bästa blocket låg 0,19 kr/kWh över snittet för dygnet efter, mot gränsen 0,20. Planeraren ligger alltså ungefär två dygn efter vid ett omslag. Gränsen för omslagsdygnet och dygnet efter behöver styras av prognosens förändring. Delvis åtgärdat 2026-12-09: gränsen följer nu det kallaste av det planerade dygnet och dygnet efter. Effekten begränsas av prognosen: med SMHI:s prognos hade 7/12 fått cirka 8 h i stället för 9,25 h, eftersom prognosen missade det mesta av kylan 8/12. Den första köldperioden efter ändringen (11–14/12) gick bra: rummen höll sig stabila och blocken låg på 2–4,5 h per dygn (se Köldperioden 11–14/12 i avsnitt 3). Kvar att se är omslaget till mildare 15/12.
+- **Dygnsgränsen nollställs vid midnatt.** Planerna har blockerat 11,25 h inom samma 24 timmar med gränser på 6,5 och 8 h. Huset summerar över dygn, inte kalenderdagar. Samma sak hände i mildveckan: 11,25 h från 17/12 13:45 och 12,25 h från 19/12 15:30, med gränser på 9,5–10 h.
+- **Komfortvakten reagerar ett till två dygn för sent,** eftersom svackan kommer dygnet efter och kvantilen läses kl. 13. En enkel modell antyder att gränsen kan svänga mellan 3 och 7 h per dygn när kvantilen ligger mellan 21 och 22 °C. Observerat 7–10/12 vid ett omslag till kallare (issue #5): efter ett milt dygn (upp till +6,7 °C) föll det till −5,5 °C på kvällen 8/12 och −6,6 °C natten mot 9/12. Planerna gav block 7/12 09:15–18:30, 8/12 13:15–21:15 och 9/12 08:00–16:00, och vakten gav full gräns (`c=1.00`) båda gångerna, eftersom plattan fortfarande bar de milda dygnen. Planen för 10/12 skrevs mitt i blocket den 9/12, när tvättstugan låg på 22,45 och köket på 21,70. Rummen föll först efteråt, till 21,82 och 21,51 kl. 19. Bara priset höll 10/12 fritt: bästa blocket låg 0,19 kr/kWh över snittet för dygnet efter, mot gränsen 0,20. Planeraren ligger alltså ungefär två dygn efter vid ett omslag. Gränsen för omslagsdygnet och dygnet efter behöver styras av prognosens förändring. Delvis åtgärdat 2026-12-09: gränsen följer nu det kallaste av det planerade dygnet och dygnet efter. Effekten begränsas av prognosen: med SMHI:s prognos hade 7/12 fått cirka 8 h i stället för 9,25 h, eftersom prognosen missade det mesta av kylan 8/12. Den första köldperioden efter ändringen (11–14/12) gick bra: rummen höll sig stabila och blocken låg på 2–4,5 h per dygn (se Köldperioden 11–14/12 i avsnitt 3). Omslaget till mildare 15/12 gick också bra: rummen steg dygnet efter och sjönk sedan långsamt (se Omslaget och mildveckan 15–20/12 i avsnitt 3).
 - **Hur många timmar per dygn är värda graderna?** Granskarens modell på förra vinterns priser (snitt spot 0,91 kr), där bara prisflytten räknas:
 
   | Tak för dygnsgränsen | Blockerat per dygn | Prisflytt, kr per dygn |
