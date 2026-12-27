@@ -19,9 +19,6 @@ frontend:
 
 mobile_app:
 
-# Magic packets; script.sov_datorn puts the PC to sleep with a reversed MAC
-wake_on_lan:
-
 # Enables configuration UI
 config:
 
