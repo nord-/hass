@@ -2933,3 +2933,14 @@
       target:
         entity_id: switch.varmepumpen_a
   mode: restart
+- id: ping_ghost_rider_every_2_minutes
+  alias: Ping Ghost_Rider varannan minut
+  description: Built-in polling is disabled on the ping integration entry
+  triggers:
+  - trigger: time_pattern
+    minutes: /2
+  actions:
+  - action: homeassistant.update_entity
+    target:
+      entity_id: binary_sensor.ghost_rider_ping
+  mode: single
