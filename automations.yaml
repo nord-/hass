@@ -2944,3 +2944,20 @@
     target:
       entity_id: binary_sensor.ghost_rider_ping
   mode: single
+- id: ping_ghost_rider_after_wake
+  alias: Ping Ghost_Rider tills den vaknat
+  description: Faster feedback after the wake button, gives up after 5 minutes
+  triggers:
+  - trigger: state
+    entity_id: button.wake_on_lan
+  actions:
+  - repeat:
+      sequence:
+      - delay: 10
+      - action: homeassistant.update_entity
+        target:
+          entity_id: binary_sensor.ghost_rider_ping
+      until:
+      - condition: template
+        value_template: "{{ is_state('binary_sensor.ghost_rider_ping', 'on') or repeat.index >= 30 }}"
+  mode: restart
