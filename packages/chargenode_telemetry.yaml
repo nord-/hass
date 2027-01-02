@@ -79,7 +79,7 @@ automation:
       - trigger: state
         entity_id:
           - sensor.tesla_battery_level
-          - sensor.tesla_charge_limit_soc
+          - sensor.car_1_soc_target
           - sensor.tesla_state
           - binary_sensor.tesla_plugged_in
           - sensor.tesla_charger_power
@@ -98,7 +98,7 @@ automation:
             {% set bad = -1000000000 %}
             {% set rows = [
               ('stateOfChargePercent', 'sensor.tesla_battery_level', 100, 1),
-              ('chargeLimitPercent', 'sensor.tesla_charge_limit_soc', 100, 1),
+              ('chargeLimitPercent', 'sensor.car_1_soc_target', 100, 1),
               ('chargingPowerKw', 'sensor.tesla_charger_power', 4000, 1),
               ('timeToCompleteChargeMinutes', 'sensor.tesla_time_to_full_charge', 10080, 60),
               ('estimatedRangeKm', 'sensor.tesla_est_battery_range', 2000, 1),

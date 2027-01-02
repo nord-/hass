@@ -110,14 +110,12 @@
     state: "{{ states('input_number.car_1_power_high')|int if now().month > 2 and now().month < 10 else states('input_number.car_1_power_low')|int }}"
     name: "Eazy laddeffekt (kW)"
 
-  # Charge target: 40 % while the one-off "next charge to 40 %" mode is on
-  # (below the car's own 50 % minimum, so ChargeNode stops it via
-  # RequestedEnergy), otherwise the car's charge limit.
+  # Charge target, set in packages/car_1_charge_limit.yaml.
   - unique_id: car_1_soc_target
     name: "Car 1 SoC target"
     unit_of_measurement: "%"
-    availability: "{{ is_state('input_boolean.car_1_charge_forty', 'on') or states('sensor.tesla_charge_limit_soc')|is_number }}"
-    state: "{{ 40 if is_state('input_boolean.car_1_charge_forty', 'on') else states('sensor.tesla_charge_limit_soc')|int }}"
+    availability: "{{ states('input_number.car_1_soc_limit')|is_number }}"
+    state: "{{ states('input_number.car_1_soc_limit')|int }}"
 
   - unique_id: rya_charging_required_time
     name: "Required charging time Eazy"

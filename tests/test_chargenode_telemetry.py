@@ -129,7 +129,7 @@ EAZY = "chargenode_telemetry_eazy"
 def eazy_states(**overrides):
     states = {
         "sensor.tesla_battery_level": FakeState("55"),
-        "sensor.tesla_charge_limit_soc": FakeState("80"),
+        "sensor.car_1_soc_target": FakeState("80"),
         "sensor.tesla_state": FakeState("online"),
         "binary_sensor.tesla_plugged_in": FakeState("off"),
         "sensor.tesla_charger_power": FakeState("0"),
@@ -206,7 +206,7 @@ def test_eazy_charging_state_is_charging():
         ("sensor.tesla_battery_level", "101", "stateOfChargePercent"),
         ("sensor.tesla_charger_power", "-1", "chargingPowerKw"),
         ("sensor.tesla_time_to_full_charge", "200", "timeToCompleteChargeMinutes"),
-        ("sensor.tesla_charge_limit_soc", "100.5", "chargeLimitPercent"),
+        ("sensor.car_1_soc_target", "100.5", "chargeLimitPercent"),
         ("sensor.tesla_est_battery_range", "2001", "estimatedRangeKm"),
         ("sensor.tesla_odometer", "-5", "odometerKm"),
     ],
