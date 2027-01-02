@@ -288,21 +288,10 @@
   - data: {}
     enabled: false
     action: script.ladda_bilen_uppstart
-  - alias: Charge to 40% or to the car's limit
-    if:
-    - condition: state
-      entity_id: input_boolean.car_1_charge_forty
-      state: 'on'
-    then:
-    - metadata: {}
-      data: {}
-      alias: Run script Tesla, Charge to 40%
-      action: script.tesla_charge_forty
-    else:
-    - metadata: {}
-      data: {}
-      alias: Run script Tesla, Charge
-      action: script.charge_the_tesla
+  - metadata: {}
+    data: {}
+    alias: Run script Tesla, Charge
+    action: script.charge_the_tesla
   mode: single
 - id: '1652813052285'
   alias: Wall-E, fellarm
@@ -1694,15 +1683,6 @@
       stop_actions: true
     target:
       entity_id: automation.car_1_charging
-  - alias: Reset one-off 40% charge mode
-    if:
-    - condition: state
-      entity_id: binary_sensor.tesla_plugged_in
-      state: 'on'
-    then:
-    - action: input_boolean.turn_off
-      target:
-        entity_id: input_boolean.car_1_charge_forty
   mode: single
 - id: '1753259946553'
   alias: 'ALARM: low battery'

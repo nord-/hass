@@ -1,0 +1,100 @@
+# Eazy's charge limit. Tesla's own limit stops at 50 %, so Home Assistant owns the limit
+# and ends the ChargeNode session itself when the limit is lower than that.
+# sensor.car_1_soc_target (templates/cars.yaml) reads the helper and feeds the charge planner.
+#
+# The helper has no `initial`, so the value survives restarts. Without restored state it
+# starts at its `min`.
+
+input_number:
+  car_1_soc_limit:
+    name: Eazy, laddgräns
+    icon: mdi:battery-medium
+    min: 40
+    max: 100
+    step: 10
+    unit_of_measurement: "%"
+
+automation:
+  - id: car_1_limit_to_car
+    alias: Eazy, skicka laddgränsen till bilen
+    description: Bilen tar inte emot lägre än 50 %, så en lägre gräns skickas som 50 %.
+    mode: restart
+    triggers:
+      - trigger: state
+        entity_id: input_number.car_1_soc_limit
+        to: ~
+    conditions:
+      # Not when the helper is created or restored.
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state not in ['unknown', 'unavailable'] }}
+    actions:
+      # Several presses on the buttons become one command to the car.
+      - delay:
+          seconds: 5
+      - action: number.set_value
+        target:
+          entity_id: number.eazy_grans_for_laddning
+        data:
+          value: "{{ [states('input_number.car_1_soc_limit') | int, 50] | max }}"
+
+  - id: car_1_limit_from_car
+    alias: Eazy, hämta laddgränsen från bilen
+    description: En gräns som ändras i Tesla-appen följer med till Home Assistant.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.tesla_charge_limit_soc
+        to: ~
+    conditions:
+      # An MQTT reconnect is not a change.
+      - condition: template
+        value_template: >-
+          {{ trigger.from_state is not none
+             and trigger.from_state.state | is_number
+             and trigger.to_state.state | is_number }}
+      # Skip the echo of the value sent by the automation above.
+      - condition: template
+        value_template: >-
+          {{ trigger.to_state.state | int(0) != [states('input_number.car_1_soc_limit') | int(0), 50] | max }}
+      # A late echo must not undo a press that has not reached the car yet.
+      - condition: template
+        value_template: >-
+          {{ (now() - states['input_number.car_1_soc_limit'].last_changed).total_seconds() > 60 }}
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.car_1_soc_limit
+        data:
+          value: "{{ trigger.to_state.state | int }}"
+
+  - id: car_1_stop_at_low_limit
+    alias: Eazy, stoppa laddningen vid låg laddgräns
+    description: Under 50 % stoppar inte bilen själv, så ChargeNode-sessionen avslutas härifrån.
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id:
+          - sensor.tesla_battery_level
+          - sensor.car_1_soc_target
+        to: ~
+    conditions:
+      - condition: state
+        entity_id: device_tracker.tesla_location
+        state: home
+      - condition: state
+        entity_id: binary_sensor.tesla_plugged_in
+        state: "on"
+      - condition: template
+        value_template: >-
+          {{ states('sensor.car_1_soc_target') | int(100) < 50
+             and states('sensor.tesla_battery_level') | int(0) >= states('sensor.car_1_soc_target') | int(100) }}
+    actions:
+      # Ask ChargeNode instead of the port state: with both outlets in use the wallbox alternates.
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.charge_rya_sessionid
+      - condition: template
+        value_template: "{{ state_attr('sensor.charge_rya_sessionid', 'id') is not none }}"
+      - action: script.ladda_tesla_stoppa
